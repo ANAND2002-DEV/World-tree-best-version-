@@ -1,0 +1,1758 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="theme-color" content="#03050a" />
+  <title>Tree of Life — New Year 2027 Gift</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Inter:wght@300;400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css" crossorigin="" />
+  <style>
+    :root {
+      --bg: #03060c;
+      --sakura: #ff8ab8;
+      --sakura-glow: rgba(255, 138, 184, 0.45);
+      --world: #35f2be;
+      --world-glow: rgba(53, 242, 190, 0.45);
+      --accent: var(--sakura);
+      --glow: var(--sakura-glow);
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; -webkit-tap-highlight-color: transparent; }
+    html, body {
+      width: 100%; height: 100%; min-height: 100%; overflow: hidden;
+      background: var(--bg); color: #f5f8ff;
+      font-family: 'Inter', system-ui, sans-serif;
+      touch-action: none; user-select: none;
+    }
+    body.world-mode { --accent: var(--world); --glow: var(--world-glow); --gold: #ffd48a; }
+    #moon-pill {
+      display: inline-flex; align-items: center; gap: 6px;
+      margin-top: 6px; padding: 3px 10px; border-radius: 999px;
+      background: rgba(7, 11, 20, 0.62); border: 1px solid rgba(255,255,255,0.16);
+      font-size: 9.5px; letter-spacing: 0.1em; color: rgba(235, 244, 255, 0.85);
+      backdrop-filter: blur(8px);
+    }
+    .left-buttons {
+      position: fixed; top: max(16px, env(safe-area-inset-top)); left: max(14px, env(safe-area-inset-left));
+      z-index: 20; pointer-events: auto; display: flex; flex-direction: column; gap: 7px;
+    }
+    .icon-btn {
+      width: 38px; height: 38px; border-radius: 50%; cursor: pointer;
+      background: rgba(7, 11, 20, 0.72); border: 1px solid rgba(255,255,255,0.24);
+      color: #f4f7ff; font-size: 13px; display: flex; align-items: center; justify-content: center;
+      backdrop-filter: blur(10px); transition: all 0.25s ease;
+    }
+    .icon-btn.playing, .icon-btn:active { border-color: var(--accent); box-shadow: 0 0 14px var(--glow); }
+    #distance-pill {
+      pointer-events: auto; display: none; padding: 6px 14px; border-radius: 999px;
+      background: rgba(7, 11, 20, 0.78); border: 1px solid rgba(255, 212, 138, 0.45);
+      color: #ffe8bc; font-size: 10.5px; letter-spacing: 0.08em;
+      backdrop-filter: blur(10px); cursor: pointer;
+    }
+    #distance-pill.show { display: inline-flex; align-items: center; gap: 6px; }
+    .modal-overlay {
+      position: fixed; inset: 0; z-index: 40; display: none;
+      align-items: center; justify-content: center; padding: 16px;
+      background: rgba(2, 5, 12, 0.82); backdrop-filter: blur(10px);
+      touch-action: auto; user-select: text;
+    }
+    .modal-overlay.open { display: flex; }
+    .modal-card {
+      width: min(94vw, 560px); max-height: 86vh; overflow: hidden;
+      display: flex; flex-direction: column;
+      background: rgba(8, 13, 24, 0.96); border: 1px solid rgba(255, 255, 255, 0.18);
+      border-radius: 18px; box-shadow: 0 20px 60px rgba(0,0,0,0.75);
+    }
+    .modal-head {
+      padding: 12px 16px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+    .modal-head h2 { font-family: 'Cinzel', serif; font-size: 14px; letter-spacing: 0.14em; color: #fff; }
+    .close-btn {
+      width: 28px; height: 28px; border-radius: 50%; border: 1px solid rgba(255,255,255,0.22);
+      background: rgba(255,255,255,0.06); color: #fff; font-size: 15px; cursor: pointer;
+    }
+    #sat-map { width: 100%; height: 290px; background: #09101d; touch-action: pan-x pan-y; }
+    .map-note { padding: 7px 16px 0; font-size: 10.5px; color: rgba(214, 228, 248, 0.72); }
+    .map-controls {
+      padding: 10px 14px; display: flex; flex-wrap: wrap; gap: 6px; justify-content: center;
+      border-top: 1px solid rgba(255,255,255,0.08);
+    }
+    .chip-btn {
+      padding: 6px 11px; border-radius: 999px; font-size: 10px; letter-spacing: 0.08em;
+      text-transform: uppercase; cursor: pointer;
+      background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.2); color: #eef4ff;
+    }
+    .chip-btn.active { border-color: #ffd48a; color: #ffe8bc; background: rgba(255, 212, 138, 0.14); }
+    .map-stats {
+      padding: 8px 16px 14px; font-size: 11.5px; line-height: 1.5; color: rgba(226, 236, 250, 0.85);
+      display: grid; grid-template-columns: 1fr 1fr; gap: 8px;
+    }
+    .stat-box {
+      padding: 8px 10px; border-radius: 10px;
+      background: rgba(255,255,255,0.04); border: 1px solid rgba(255,255,255,0.08);
+    }
+    .stat-box span { display: block; font-size: 9px; letter-spacing: 0.14em; text-transform: uppercase; color: rgba(200,215,238,0.62); }
+    .stat-box b { font-size: 12.5px; color: #ffe8bc; }
+    .letter-tabs { display: flex; gap: 6px; flex-wrap: wrap; padding: 10px 16px; border-bottom: 1px solid rgba(255,255,255,0.08); }
+    .letter-body { padding: 18px 22px; overflow-y: auto; line-height: 1.7; font-size: 13.5px; color: rgba(242, 245, 252, 0.92); }
+    .letter-body p { margin-bottom: 12px; }
+    .letter-sign { margin-top: 16px; font-family: 'Cinzel', serif; color: var(--accent); letter-spacing: 0.08em; }
+
+    #canvas-wrap { position: fixed; inset: 0; z-index: 1; width: 100vw; height: 100vh; height: 100dvh; overflow: hidden; }
+    #canvas-wrap canvas { position: absolute; inset: 0; display: block; width: 100% !important; height: 100% !important; }
+
+    .vignette {
+      position: fixed; inset: 0; z-index: 2; pointer-events: none;
+      background: radial-gradient(circle at 50% 50%, transparent 56%, rgba(2, 4, 9, 0.52) 100%);
+    }
+
+    .hud {
+      position: fixed; inset: 0; z-index: 10; pointer-events: none;
+      display: flex; flex-direction: column; justify-content: space-between;
+      padding: max(16px, env(safe-area-inset-top)) max(16px, env(safe-area-inset-right)) max(16px, env(safe-area-inset-bottom)) max(16px, env(safe-area-inset-left));
+    }
+
+    header { text-align: center; text-shadow: 0 2px 18px rgba(0,0,0,0.75); padding: 0 76px; }
+    .eyebrow { font-size: clamp(8px, 1.9vw, 10px); letter-spacing: 0.24em; color: rgba(242,246,255,0.82); text-transform: uppercase; }
+    h1 {
+      font-family: 'Cinzel', serif; font-size: clamp(22px, 5vw, 38px); font-weight: 600;
+      letter-spacing: 0.14em; margin-top: 4px;
+      text-shadow: 0 0 24px var(--glow), 0 4px 16px rgba(0,0,0,0.75);
+    }
+
+    .cam-buttons {
+      position: fixed; top: max(16px, env(safe-area-inset-top)); right: max(14px, env(safe-area-inset-right));
+      z-index: 20; pointer-events: auto; display: flex; flex-direction: column; gap: 7px;
+    }
+    .cam-btn {
+      padding: 7px 12px; border-radius: 999px; cursor: pointer;
+      background: rgba(7, 11, 20, 0.72); border: 1px solid rgba(255,255,255,0.24);
+      color: #f4f7ff; font-size: 10px; letter-spacing: 0.1em; text-transform: uppercase;
+      backdrop-filter: blur(10px); transition: all 0.25s ease;
+    }
+    .cam-btn:hover, .cam-btn:active, .cam-btn.active { border-color: var(--accent); box-shadow: 0 0 14px var(--glow); }
+    /* Smaller camera-switch buttons: Earth and Vrindavan only */
+    #earth-btn, #land-btn {
+      padding: 2px 6px !important;
+      min-height: 19px !important;
+      font-size: 6.5px !important;
+      line-height: 1 !important;
+      letter-spacing: 0.04em !important;
+      border-width: 1px;
+    }
+    /* Keep the Admin Dashboard launcher halfway down the right edge */
+    #admin-access-launch {
+      top: 50% !important;
+      right: max(10px, env(safe-area-inset-right)) !important;
+      transform: translateY(-50%);
+    }
+
+    .bottom { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+    #transform-btn {
+      pointer-events: auto; width: min(88vw, 380px); padding: 14px 24px; border-radius: 999px;
+      background: rgba(7, 11, 20, 0.76); border: 1.5px solid var(--accent);
+      color: #fff; font-family: 'Cinzel', serif; font-size: clamp(11.5px, 2.8vw, 13.5px);
+      font-weight: 600; letter-spacing: 0.18em; text-transform: uppercase; cursor: pointer;
+      box-shadow: 0 0 24px var(--glow); backdrop-filter: blur(12px); transition: all 0.3s ease;
+    }
+    #transform-btn:active { transform: scale(0.98); }
+    footer {
+      width: 100%; display: flex; justify-content: space-between;
+      font-size: 9px; letter-spacing: 0.2em; color: rgba(235,242,255,0.62); text-transform: uppercase;
+    }
+
+    #status-banner {
+      position: fixed; bottom: max(100px, env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+      z-index: 30; display: none; max-width: 90vw; padding: 8px 14px; border-radius: 12px;
+      background: rgba(45, 14, 24, 0.92); border: 1px solid rgba(255,138,184,0.6);
+      color: #ffe2ee; font-size: 11px; line-height: 1.4; text-align: center;
+    }
+  </style>
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+
+<style id="admin-access-styles">
+#admin-access-launch{position:fixed;right:16px;top:16px;z-index:190000;display:none;border:1px solid #e8b5d5;background:rgba(35,20,47,.92);color:#fff;padding:10px 14px;border-radius:999px;font:600 12px system-ui;cursor:pointer;box-shadow:0 5px 22px #0007}
+#admin-access-panel{position:fixed;inset:0;z-index:190001;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,5,14,.88);backdrop-filter:blur(14px);color:#fff;font-family:system-ui,sans-serif}
+#admin-access-panel.open{display:flex}#admin-access-panel .admin-card{width:min(620px,100%);max-height:90vh;overflow:auto;padding:22px;border:1px solid #bd8dbb;border-radius:20px;background:linear-gradient(145deg,#211a32,#0b1222);box-shadow:0 20px 70px #000b}
+#admin-access-panel h2{font:600 20px Georgia,serif;margin:0 0 8px;color:#ffe5f3}#admin-access-panel p{font-size:12px;line-height:1.55;color:#c6c3d2;margin:6px 0 14px}
+#admin-access-panel label{display:block;font-size:11px;color:#dfcadd;margin:9px 0 4px}#admin-access-panel input,#admin-access-panel textarea{box-sizing:border-box;width:100%;padding:10px;border-radius:9px;border:1px solid #655674;background:#080d19;color:white;font:13px system-ui}
+#admin-access-panel textarea{min-height:120px;font:11px/1.45 ui-monospace,monospace;resize:vertical}#admin-access-panel .user-row{display:grid;grid-template-columns:1fr 1fr auto;gap:8px;align-items:end;padding:10px 0;border-bottom:1px solid #ffffff20}
+#admin-access-panel button{border:1px solid #a97eaa;background:#704779;color:white;border-radius:9px;padding:9px 12px;font:600 11px system-ui;cursor:pointer}#admin-access-panel button.secondary{background:transparent}#admin-access-panel .admin-actions{display:flex;flex-wrap:wrap;gap:8px;margin-top:12px}#admin-access-panel .admin-note{color:#ffd6a6}
+@media(max-width:480px){#admin-access-panel .user-row{grid-template-columns:1fr 1fr}#admin-access-panel .user-row button{grid-column:1/-1}}
+</style>
+<style id="access-gate-styles">
+#entry-gate{position:fixed;inset:0;z-index:200000;display:flex;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse at 50% 20%,rgba(76,48,88,.58),rgba(4,7,17,.97) 68%);backdrop-filter:blur(18px);color:#fff0f7;font-family:Georgia,serif}
+#entry-gate[hidden]{display:none!important}#entry-gate .entry-card{width:min(430px,100%);padding:26px 22px;border:1px solid rgba(255,207,235,.35);border-radius:25px;background:linear-gradient(145deg,rgba(31,25,48,.96),rgba(8,14,27,.97));box-shadow:0 20px 70px #0009;text-align:center}
+#entry-gate .entry-mark{font-size:34px;color:#f6c8e7;text-shadow:0 0 22px #d78acb;margin-bottom:10px}#entry-gate h2{font-size:23px;letter-spacing:.12em;margin:5px 0 10px}#entry-gate p{font:14px/1.55 system-ui,sans-serif;color:#d4d4e1;margin:10px 0 18px}
+#entry-gate label{display:block;text-align:left;font:12px system-ui,sans-serif;color:#e5d8e8;margin:12px 0 5px}#entry-gate input{box-sizing:border-box;width:100%;padding:13px 14px;border-radius:12px;border:1px solid #75617e;background:#090e1b;color:white;font:15px system-ui,sans-serif;outline:none}#entry-gate input:focus{border-color:#f0a9d4;box-shadow:0 0 0 3px #e99bce24}
+#entry-gate .entry-action{width:100%;margin-top:14px;padding:13px 16px;border-radius:999px;border:1px solid #f2c0df;background:linear-gradient(120deg,#6e3d78,#a14d87);color:white;font:600 14px Georgia,serif;letter-spacing:.04em;cursor:pointer}#entry-gate .entry-secondary{background:transparent;border-color:#71627c;color:#e5d8e8}#entry-gate .entry-error{min-height:20px;color:#ffb9ca;font:12px system-ui,sans-serif;margin-top:10px}#entry-gate .entry-small{font:11px/1.5 system-ui,sans-serif;color:#9da5b8;margin-top:14px}
+body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-locked .vignette,body.entry-locked .left-buttons,body.entry-locked .cam-buttons,body.entry-locked .hud,body.entry-locked .modal-overlay,body.entry-locked #gift-launch,body.entry-locked #island-dock{visibility:hidden!important}
+</style>
+
+</head>
+<body>
+  
+<div id="entry-gate" role="dialog" aria-modal="true" aria-labelledby="entry-title">
+ <section class="entry-card">
+  <div class="entry-mark">✧</div>
+  <h2 id="entry-title">A PRIVATE LITTLE UNIVERSE</h2>
+  <div id="entry-location-step">
+   <p>Before entering, choose whether to allow this website to access your device location. Your coordinates are not saved or sent anywhere by this access screen.</p>
+   <button class="entry-action" id="entry-location-allow" type="button">ALLOW LOCATION &amp; CONTINUE</button>
+   <button class="entry-action entry-secondary" id="entry-location-skip" type="button">CONTINUE WITHOUT LOCATION</button>
+   <div class="entry-error" id="entry-location-status" role="status"></div>
+   <div class="entry-small">Your browser may remember your choice and may not show its permission popup again.</div>
+  </div>
+  <div id="entry-login-step" hidden>
+   <p>This website is locked. Enter the name and password shared with you.</p>
+   <form id="entry-login-form">
+    <label for="entry-name">Name</label><input id="entry-name" name="name" autocomplete="username" required maxlength="40" placeholder="Your invited name">
+    <label for="entry-password">Password</label><input id="entry-password" name="password" type="password" autocomplete="current-password" required maxlength="100" placeholder="Your password">
+    <button class="entry-action" type="submit">UNLOCK WEBSITE</button>
+   </form>
+   <div class="entry-error" id="entry-login-status" role="alert"></div>
+   <div class="entry-small">Access is checked in this browser. This GitHub Pages lock is a basic deterrent, not strong security.</div>
+  </div>
+ </section>
+</div>
+
+<button id="admin-access-launch" type="button">⚙ Admin Dashboard</button>
+<div id="admin-access-panel" role="dialog" aria-modal="true" aria-label="Private content dashboard">
+ <section class="admin-card">
+  <h2>Our Little Universe · Admin</h2>
+  <p>Only your admin account can add or edit the private content shown on both devices.</p>
+  <div class="admin-actions"><button type="button" data-kind="memory">Memories</button><button type="button" data-kind="date">Special dates</button><button type="button" data-kind="letter">Love letters</button><button type="button" data-kind="surprise">Surprise messages</button></div>
+  <label for="content-title">Title</label><input id="content-title" maxlength="120" placeholder="A title for this memory…">
+  <label for="content-date">Date (optional)</label><input id="content-date" type="date">
+  <label for="content-body">Story / message</label><textarea id="content-body" placeholder="Write the memory, letter or surprise message…"></textarea>
+  <label for="content-image">Photo URL (optional, memory only)</label><input id="content-image" type="url" placeholder="https://…">
+  <div class="admin-actions"><button id="content-add" type="button">＋ Add item</button><button id="content-save" type="button">Save & publish</button><button class="secondary" id="admin-close-panel" type="button">Close</button></div>
+  <p id="content-status" role="status">Choose a category, add your content, then save it. Changes sync to both devices.</p>
+  <h3>Published content</h3><div id="content-items"></div>
+  <p class="admin-note">Private content is stored by the protected service, not in this public GitHub repository. Keep passwords in the service's secret settings.</p>
+ </section>
+</div>
+
+  <div id="canvas-wrap"></div>
+  <div class="vignette"></div>
+  <div id="status-banner"></div>
+
+  <div class="left-buttons">
+    <button id="audio-btn" class="icon-btn" aria-label="Toggle ambient piano" title="Ambient Piano">♪</button>
+    <button id="letter-btn" class="icon-btn" aria-label="Open New Year note" title="Open When Notes">✉</button>
+    <button id="map-btn" class="icon-btn" aria-label="Open real satellite map" title="Satellite Map">◎</button>
+    <button id="phase-auto-btn" class="icon-btn phase-mode-btn" type="button" data-phase="auto" aria-label="Automatic world phase" title="Automatic World Phase" aria-pressed="true">⟳</button>
+    <button id="phase-cycle-btn" class="icon-btn phase-mode-btn" type="button" aria-label="Manual world phase: tap through Morning, Afternoon, Night" title="Manual World Phase · tap Morning, Afternoon, Night">☼</button>
+    <button id="hud-hide-btn" class="icon-btn" aria-label="Toggle photo mode" title="Photo Mode">◫</button>
+  </div>
+
+  <div class="cam-buttons">
+    <button id="earth-btn" class="cam-btn">Earth</button>
+    <button id="land-btn" class="cam-btn active">Vrindavan</button>
+    <div id="zoom-pad" style="display:flex;gap:5px;justify-content:flex-end;align-items:center;">
+      <button id="zoom-in-btn" class="cam-btn" type="button" aria-label="Zoom in" title="Zoom In" style="padding:7px 11px;">+</button>
+      <button id="zoom-out-btn" class="cam-btn" type="button" aria-label="Zoom out" title="Zoom Out" style="padding:7px 11px;">−</button>
+      <button id="zoom-reset-btn" class="cam-btn" type="button" aria-label="Reset zoom" title="Reset Zoom" style="padding:7px 10px;">⟲</button>
+    </div>
+  </div>
+
+  <div class="hud">
+    <header>
+      <div class="eyebrow">A Living Universe &middot; An Endless Story</div>
+      <h1 id="title">SAKURA TREE</h1>
+      <div id="moon-pill">Lunar phase loading...</div>
+    </header>
+
+    <div class="bottom">
+      <button id="distance-pill" type="button">Vrindavan ↔ Kolkata · 1,209 km aerial · Tap for Satellite Map</button>
+      <button id="transform-btn">AWAKEN THE WORLD TREE</button>
+      <footer>
+        <span>Tree of Life &middot; 07.6</span>
+        <span id="mode-lbl">Sakura Form</span>
+      </footer>
+    </div>
+  </div>
+
+
+  <div id="map-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Vrindavan to Kolkata Real Satellite Map">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Vrindavan (UP) ↔ Kolkata (WB)</h2>
+        <button id="map-close" class="close-btn" aria-label="Close map">×</button>
+      </div>
+      <div class="map-note" id="open-gps-status">On-open check: waiting for permission (fallback: Vrindavan &amp; Kolkata)</div>
+      <div id="sat-map"></div>
+      <div class="map-controls">
+        <button class="chip-btn active" data-view="both">Both Cities</button>
+        <button class="chip-btn" data-view="vrindavan">Vrindavan (UP)</button>
+        <button class="chip-btn" data-view="kolkata">Kolkata (WB)</button>
+        <button class="chip-btn" id="view-snapshot-btn">My Location</button>
+      </div>
+      <div class="map-stats">
+        <div class="stat-box"><span>Aerial Distance</span><b id="aerial-stat">1,209 km</b></div>
+        <div class="stat-box"><span>Kolkata, WB</span><b>22.57° N, 88.36° E</b></div>
+        <div class="stat-box"><span>Vrindavan, UP</span><b>27.58° N, 77.70° E</b></div>
+        <div class="stat-box"><span>Last Open Snapshot</span><b id="snapshot-coord-stat">Default (Kolkata)</b></div>
+      </div>
+    </div>
+  </div>
+
+  <div id="letter-modal" class="modal-overlay" role="dialog" aria-modal="true" aria-label="Open When Notes">
+    <div class="modal-card">
+      <div class="modal-head">
+        <h2>Happy New Year 2027</h2>
+        <button id="letter-close" class="close-btn" aria-label="Close letter">×</button>
+      </div>
+      <div class="letter-tabs">
+        <button class="chip-btn active" data-note="newyear">New Year 2027</button>
+        <button class="chip-btn" data-note="miss">Open When You Miss Me</button>
+        <button class="chip-btn" data-note="calm">Open When You Need Calm</button>
+      </div>
+      <div class="letter-body" id="letter-content">
+        <p>My love,</p>
+        <p>Even with <strong>1,209 km</strong> of sky between Vrindavan and Kolkata, we still look up at the very same moon. Every time you open this little universe, the moon in the sky matches the real phase shining above us tonight.</p>
+        <div class="letter-sign">— Always yours, Anand</div>
+      </div>
+    </div>
+  </div>
+
+  <script src="https://unpkg.com/leaflet@1.9.4/dist/leaflet.js" crossorigin=""></script>
+
+  <script>
+    const banner = document.getElementById('status-banner');
+    function showBanner(msg) {
+      if (!banner) return;
+      banner.textContent = msg;
+      banner.style.display = 'block';
+    }
+    window.addEventListener('error', (e) => showBanner('Error: ' + (e.message || 'Unknown error')));
+    window.addEventListener('unhandledrejection', (e) => showBanner('Error: ' + (e.reason && e.reason.message ? e.reason.message : 'Promise rejected')));
+  </script>
+
+  <style>
+#phase-auto-btn,#phase-cycle-btn{flex:0 0 auto}
+.phase-mode-btn[aria-pressed="true"]{border-color:rgba(255,220,245,.95);box-shadow:0 0 12px rgba(235,155,220,.55);background:rgba(104,55,116,.82)}
+</style>
+<script type="module">
+    import * as THREE from 'three';
+    import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+
+    try {
+      const isMobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent) || window.innerWidth < 768;
+      const rand = (seed) => {
+        let a = seed >>> 0;
+        return () => {
+          let t = a += 0x6D2B79F5;
+          t = Math.imul(t ^ (t >>> 15), t | 1);
+          t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+          return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+        };
+      };
+
+      function makeSoftCircleTex(inner, mid) {
+        const c = document.createElement('canvas'); c.width = 64; c.height = 64;
+        const ctx = c.getContext('2d');
+        const g = ctx.createRadialGradient(32, 32, 0, 32, 32, 32);
+        g.addColorStop(0, inner);
+        g.addColorStop(0.45, mid);
+        g.addColorStop(1, 'rgba(0,0,0,0)');
+        ctx.fillStyle = g;
+        ctx.fillRect(0, 0, 64, 64);
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      const softStarTex = makeSoftCircleTex('rgba(255,255,255,1)', 'rgba(195,235,255,0.45)');
+      const softAuraTex = makeSoftCircleTex('rgba(62,255,190,0.6)', 'rgba(24,205,148,0.2)');
+
+      const wrap = document.getElementById('canvas-wrap');
+      const scene = new THREE.Scene();
+
+      const bgSpace = new THREE.Color('#040711');
+      const bgSakuraDay = new THREE.Color('#86b9df');
+      const bgWorldNight = new THREE.Color('#030814');
+      scene.background = bgSakuraDay.clone();
+      scene.fog = new THREE.FogExp2(bgSakuraDay.clone(), 0.0048);
+
+      const camera = new THREE.PerspectiveCamera(isMobile ? 54 : 46, window.innerWidth / window.innerHeight, 0.1, 1200);
+      const landCamDist = isMobile ? 34 : 29;
+      const earthCamDist = isMobile ? 222 : 198;
+      camera.position.set(0, 10.5, landCamDist);
+
+      const renderer = new THREE.WebGLRenderer({ antialias: !isMobile, powerPreference: 'high-performance' });
+      renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isMobile ? 1.5 : 2));
+      renderer.setSize(wrap.clientWidth || window.innerWidth, wrap.clientHeight || window.innerHeight);
+      renderer.toneMapping = THREE.ACESFilmicToneMapping;
+      renderer.toneMappingExposure = 1.18;
+      wrap.appendChild(renderer.domElement);
+
+      const controls = new OrbitControls(camera, renderer.domElement);
+      controls.target.set(0, 4.5, 0);
+      controls.enableDamping = true;
+      controls.dampingFactor = 0.06;
+      controls.enablePan = false;
+      controls.minDistance = 12;
+      // The solar-system scene spans hundreds of world units. Keep the
+      // camera's real OrbitControls limit consistent with earthCamDist.
+      controls.maxDistance = 500;
+      controls.minPolarAngle = 0.2;
+      controls.maxPolarAngle = Math.PI * 0.49;
+      controls.update();
+
+      const hemiLight = new THREE.HemisphereLight('#d8ebff', '#27402c', 1.25);
+      scene.add(hemiLight);
+
+      const sunLight = new THREE.DirectionalLight('#fff5e4', 2.1);
+      sunLight.position.set(60, 55, 65);
+      scene.add(sunLight);
+
+      const moonLight = new THREE.DirectionalLight('#cfe2ff', 0.0);
+      moonLight.position.set(-45, 38, -50);
+      scene.add(moonLight);
+
+      const worldGlowPt = new THREE.PointLight('#3cf2be', 0, 78, 1.2);
+      worldGlowPt.position.set(0, 11, 6);
+      scene.add(worldGlowPt);
+
+      const worldCorePt = new THREE.PointLight('#14e89b', 0, 58, 1.3);
+      worldCorePt.position.set(0, 6, 0);
+      scene.add(worldCorePt);
+
+      const texLoader = new THREE.TextureLoader();
+      texLoader.setCrossOrigin('anonymous');
+
+      const starR = rand(101);
+      const starCount = isMobile ? 1600 : 3000;
+      const starPos = new Float32Array(starCount * 3);
+      for (let i = 0; i < starCount; i++) {
+        const rad = 190 + starR() * 280;
+        const th = starR() * Math.PI * 2;
+        const ph = Math.acos(2 * starR() - 1);
+        starPos[i*3] = rad * Math.sin(ph) * Math.cos(th);
+        starPos[i*3+1] = rad * Math.cos(ph);
+        starPos[i*3+2] = rad * Math.sin(ph) * Math.sin(th);
+      }
+      const starGeo = new THREE.BufferGeometry();
+      starGeo.setAttribute('position', new THREE.BufferAttribute(starPos, 3));
+      const starMat = new THREE.PointsMaterial({
+        map: softStarTex, color: '#eef4ff', size: 3.4,
+        transparent: true, opacity: 0.0, blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const stars = new THREE.Points(starGeo, starMat);
+      scene.add(stars);
+
+      const moonGroup = new THREE.Group();
+      const SYNODIC_MONTH = 29.530588;
+      const REF_NEW_MOON_MS = Date.UTC(2000, 0, 6, 18, 14, 0);
+      function getLunarPhase(date = new Date()) {
+        const days = (date.getTime() - REF_NEW_MOON_MS) / 86400000;
+        let phase = (days % SYNODIC_MONTH) / SYNODIC_MONTH;
+        if (phase < 0) phase += 1;
+        const illum = (1 - Math.cos(phase * Math.PI * 2)) * 0.5;
+        let name = 'New Moon';
+        if (phase < 0.03 || phase > 0.97) name = 'New Moon';
+        else if (phase < 0.22) name = 'Waxing Crescent';
+        else if (phase < 0.28) name = 'First Quarter';
+        else if (phase < 0.47) name = 'Waxing Gibbous';
+        else if (phase < 0.53) name = 'Full Moon';
+        else if (phase < 0.72) name = 'Waning Gibbous';
+        else if (phase < 0.78) name = 'Last Quarter';
+        else name = 'Waning Crescent';
+        return { phase, illum, name };
+      }
+      const lunar = getLunarPhase();
+      document.getElementById('moon-pill').textContent = `${lunar.name} · ${Math.round(lunar.illum * 100)}% lit`;
+
+      function makePhasedMoonMaterial() {
+        return new THREE.ShaderMaterial({
+          uniforms: { uPhase: { value: lunar.phase }, uOpacity: { value: 0.0 } },
+          vertexShader: `
+            varying vec3 vNormal;
+            void main() {
+              vNormal = normalize(normalMatrix * normal);
+              gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
+            }
+          `,
+          fragmentShader: `
+            uniform float uPhase;
+            uniform float uOpacity;
+            varying vec3 vNormal;
+            void main() {
+              float angle = uPhase * 6.28318530718;
+              vec3 sunDir = normalize(vec3(sin(angle), 0.08, -cos(angle)));
+              float ndl = dot(normalize(vNormal), sunDir);
+              float lit = smoothstep(-0.03, 0.05, ndl);
+              vec3 col = mix(vec3(0.06, 0.08, 0.14), vec3(0.95, 0.96, 1.0), lit);
+              gl_FragColor = vec4(col, uOpacity);
+            }
+          `,
+          transparent: true
+        });
+      }
+      const moonMat = makePhasedMoonMaterial();
+      const moonMesh = new THREE.Mesh(new THREE.SphereGeometry(11.5, 48, 36), moonMat);
+      // Place the Sakura Moon far beyond the tree canopy, like a real distant sky object.
+      moonMesh.position.set(-132, 88, -168);
+      moonLight.position.copy(moonMesh.position);
+      moonGroup.add(moonMesh);
+
+      const moonHaloMat = new THREE.SpriteMaterial({
+        map: softStarTex, color: '#c8dfff',
+        transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const moonHalo = new THREE.Sprite(moonHaloMat);
+      moonHalo.position.copy(moonMesh.position);
+      moonHalo.scale.set(66, 66, 1);
+      moonGroup.add(moonHalo);
+      moonGroup.visible = false;
+      scene.add(moonGroup);
+
+      // Keep the solar system physically separate from the Sakura scene at the origin.
+      // This prevents the Sun from occupying the Sakura camera destination.
+      const solarSystemCenter = new THREE.Vector3(360, 0, 0);
+      const earthGroup = new THREE.Group();
+      const earthOrbitRadius = 148;
+      const earthOrbitSpeed = 0.022; // slow, clearly visible orbital motion
+      let earthOrbitAngle = 0;
+      earthGroup.position.copy(solarSystemCenter).add(new THREE.Vector3(earthOrbitRadius, 4.5, 0));
+      earthGroup.visible = false;
+      scene.add(earthGroup);
+
+      const earthRadius = 25;
+      const earthMat = new THREE.MeshStandardMaterial({
+        color: '#2c6ea8', roughness: 0.72, metalness: 0.08, transparent: true, opacity: 0
+      });
+      const earthMesh = new THREE.Mesh(new THREE.SphereGeometry(earthRadius, 64, 64), earthMat);
+      const indiaBaseRotY = -1.62;
+      const indiaBaseRotX = 0.42;
+      earthGroup.rotation.set(indiaBaseRotX, indiaBaseRotY, 0);
+      earthGroup.add(earthMesh);
+      function latLonToVec3(latDeg, lonDeg, radius) {
+        const phi = (90 - latDeg) * (Math.PI / 180);
+        const theta = (lonDeg + 180) * (Math.PI / 180);
+        return new THREE.Vector3(
+          -radius * Math.sin(phi) * Math.cos(theta),
+           radius * Math.cos(phi),
+           radius * Math.sin(phi) * Math.sin(theta)
+        );
+      }
+      const vrindavanPos = latLonToVec3(27.5800, 77.7000, earthRadius * 1.015);
+      const kolkataPos = latLonToVec3(22.5726, 88.3639, earthRadius * 1.015);
+      const pinMatV = new THREE.MeshBasicMaterial({ color: '#ff8ec2', transparent: true, opacity: 0 });
+      const pinMatK = new THREE.MeshBasicMaterial({ color: '#ffd48a', transparent: true, opacity: 0 });
+      const vPin = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 16), pinMatV); vPin.position.copy(vrindavanPos);
+      const kPin = new THREE.Mesh(new THREE.SphereGeometry(0.65, 16, 16), pinMatK); kPin.position.copy(kolkataPos);
+      earthGroup.add(vPin, kPin);
+      const midArc = vrindavanPos.clone().add(kolkataPos).multiplyScalar(0.5).normalize().multiplyScalar(earthRadius * 1.18);
+      const arcCurve = new THREE.QuadraticBezierCurve3(vrindavanPos, midArc, kolkataPos);
+      const arcMat = new THREE.MeshBasicMaterial({ color: '#ffd48a', transparent: true, opacity: 0 });
+      earthGroup.add(new THREE.Mesh(new THREE.TubeGeometry(arcCurve, 40, 0.16, 6, false), arcMat));
+
+      texLoader.load(
+        'https://unpkg.com/three-globe/example/img/earth-blue-marble.jpg',
+        (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace;
+          earthMat.map = tex; earthMat.color.set('#ffffff'); earthMat.needsUpdate = true;
+        },
+        undefined,
+        () => showBanner('Earth satellite texture could not load; using fallback.')
+      );
+
+      const cloudMat = new THREE.MeshStandardMaterial({
+        color: '#ffffff', transparent: true, opacity: 0, depthWrite: false
+      });
+      const cloudMesh = new THREE.Mesh(new THREE.SphereGeometry(earthRadius * 1.018, 48, 48), cloudMat);
+      earthGroup.add(cloudMesh);
+      texLoader.load(
+        'https://unpkg.com/three-globe/example/img/earth-clouds.png',
+        (tex) => { tex.colorSpace = THREE.SRGBColorSpace; cloudMat.map = tex; cloudMat.needsUpdate = true; }
+      );
+
+      const atmoMat = new THREE.MeshBasicMaterial({
+        color: '#4cb8ff', transparent: true, opacity: 0, side: THREE.BackSide, depthWrite: false
+      });
+      earthGroup.add(new THREE.Mesh(new THREE.SphereGeometry(earthRadius * 1.055, 48, 48), atmoMat));
+
+      const orbitMoonPivot = new THREE.Group();
+      orbitMoonPivot.position.copy(solarSystemCenter).add(new THREE.Vector3(earthOrbitRadius, 4.5, 0));
+      orbitMoonPivot.visible = false;
+      scene.add(orbitMoonPivot);
+
+      const orbitMoonMat = makePhasedMoonMaterial();
+      const orbitMoon = new THREE.Mesh(new THREE.SphereGeometry(3.9, 32, 32), orbitMoonMat);
+      orbitMoon.position.set(40, 8, 12);
+      orbitMoonPivot.add(orbitMoon);
+
+      texLoader.load(
+        'https://unpkg.com/three-globe/example/img/lunar_surface.jpg',
+        (tex) => {
+          tex.colorSpace = THREE.SRGBColorSpace;
+          orbitMoonMat.map = tex; orbitMoonMat.color.set('#ffffff'); orbitMoonMat.needsUpdate = true;
+        }
+      );
+
+      const landGroup = new THREE.Group();
+      scene.add(landGroup);
+
+      const grassCanvas = document.createElement('canvas');
+      grassCanvas.width = 256; grassCanvas.height = 256;
+      const gCtx = grassCanvas.getContext('2d');
+      gCtx.fillStyle = '#2d6834';
+      gCtx.fillRect(0, 0, 256, 256);
+      const gR = rand(55);
+      for (let i = 0; i < 2000; i++) {
+        gCtx.fillStyle = i % 2 === 0 ? '#387e3e' : '#235429';
+        gCtx.fillRect(gR() * 256, gR() * 256, 3 + gR() * 4, 3 + gR() * 4);
+      }
+      const grassTex = new THREE.CanvasTexture(grassCanvas);
+      grassTex.wrapS = grassTex.wrapT = THREE.RepeatWrapping;
+      grassTex.repeat.set(342, 342);
+      grassTex.colorSpace = THREE.SRGBColorSpace;
+
+      const landGeo = new THREE.PlaneGeometry(4000, 4000, 96, 96).rotateX(-Math.PI / 2);
+      const landMat = new THREE.MeshStandardMaterial({
+        map: grassTex, roughness: 0.94, metalness: 0.02, transparent: true, opacity: 1
+      });
+      landGroup.add(new THREE.Mesh(landGeo, landMat));
+
+      const bladeCount = isMobile ? 650 : 1200;
+      const bladeGeo = new THREE.DodecahedronGeometry(0.16, 0);
+      bladeGeo.scale(1.2, 0.45, 1.2);
+      const bladeMat = new THREE.MeshStandardMaterial({ color: '#397d3f', roughness: 0.9, transparent: true, opacity: 1 });
+      const blades = new THREE.InstancedMesh(bladeGeo, bladeMat, bladeCount);
+      const dummy = new THREE.Object3D();
+      for (let i = 0; i < bladeCount; i++) {
+        const a = gR() * Math.PI * 2;
+        const r = 2.0 + Math.pow(gR(), 0.72) * 44;
+        dummy.position.set(Math.cos(a) * r, 0.03, Math.sin(a) * r);
+        dummy.rotation.set(0, gR() * Math.PI * 2, 0);
+        dummy.scale.setScalar(0.7 + gR() * 0.9);
+        dummy.updateMatrix();
+        blades.setMatrixAt(i, dummy.matrix);
+      }
+      landGroup.add(blades);
+
+      function branchGeo(pts, r0, r1, segs = 7) {
+        const curve = new THREE.CatmullRomCurve3(pts);
+        const geo = new THREE.TubeGeometry(curve, 9, 1, segs, false);
+        const pos = geo.attributes.position, v = new THREE.Vector3(), c = new THREE.Vector3();
+        for (let i = 0; i <= 9; i++) {
+          const t = i / 9, r = THREE.MathUtils.lerp(r0, r1, Math.pow(t, 0.85));
+          curve.getPointAt(t, c);
+          for (let j = 0; j <= segs; j++) {
+            const idx = i * (segs + 1) + j;
+            v.fromBufferAttribute(pos, idx).sub(c).multiplyScalar(r).add(c);
+            pos.setXYZ(idx, v.x, v.y, v.z);
+          }
+        }
+        geo.computeVertexNormals();
+        return geo;
+      }
+
+      function createCrossedLeafGeo(size) {
+        const p1 = new THREE.PlaneGeometry(size, size);
+        const p2 = new THREE.PlaneGeometry(size, size);
+        p2.rotateY(Math.PI * 0.5);
+        const p3 = new THREE.PlaneGeometry(size, size);
+        p3.rotateX(Math.PI * 0.45);
+        const geos = [p1, p2, p3];
+        const totalVerts = geos.reduce((s, g) => s + g.attributes.position.count, 0);
+        const pos = new Float32Array(totalVerts * 3);
+        const norm = new Float32Array(totalVerts * 3);
+        const uv = new Float32Array(totalVerts * 2);
+        const idx = [];
+        let vOff = 0;
+        for (const g of geos) {
+          pos.set(g.attributes.position.array, vOff * 3);
+          norm.set(g.attributes.normal.array, vOff * 3);
+          uv.set(g.attributes.uv.array, vOff * 2);
+          for (let i = 0; i < g.index.count; i++) idx.push(g.index.array[i] + vOff);
+          vOff += g.attributes.position.count;
+        }
+        const merged = new THREE.BufferGeometry();
+        merged.setAttribute('position', new THREE.BufferAttribute(pos, 3));
+        merged.setAttribute('normal', new THREE.BufferAttribute(norm, 3));
+        merged.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+        merged.setIndex(idx);
+        return merged;
+      }
+
+      function makeClusterTex(isSakura) {
+        const c = document.createElement('canvas'); c.width = 128; c.height = 128;
+        const ctx = c.getContext('2d');
+        if (isSakura) {
+          for (let i = 0; i < 5; i++) {
+            ctx.save(); ctx.translate(64, 64); ctx.rotate((i / 5) * Math.PI * 2);
+            const g = ctx.createRadialGradient(0, -14, 2, 0, -28, 28);
+            g.addColorStop(0, '#ff7eb6'); g.addColorStop(0.55, '#ffb8d8'); g.addColorStop(1, '#fff0f7');
+            ctx.fillStyle = g;
+            ctx.beginPath(); ctx.ellipse(0, -26, 14, 24, 0, 0, Math.PI * 2); ctx.fill();
+            ctx.restore();
+          }
+          ctx.fillStyle = '#c43b70'; ctx.beginPath(); ctx.arc(64, 64, 9, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const drawLeaf = (ox, oy, ang, len, wid, c1, c2) => {
+            ctx.save(); ctx.translate(ox, oy); ctx.rotate(ang);
+            const g = ctx.createLinearGradient(0, 0, 0, -len);
+            g.addColorStop(0, c1); g.addColorStop(1, c2);
+            ctx.fillStyle = g;
+            ctx.beginPath();
+            ctx.moveTo(0, 0);
+            ctx.bezierCurveTo(wid, -len*0.3, wid, -len*0.75, 0, -len);
+            ctx.bezierCurveTo(-wid, -len*0.75, -wid, -len*0.3, 0, 0);
+            ctx.fill();
+            ctx.strokeStyle = 'rgba(180,255,228,0.55)'; ctx.lineWidth = 1.5;
+            ctx.beginPath(); ctx.moveTo(0, -4); ctx.lineTo(0, -len*0.88); ctx.stroke();
+            ctx.restore();
+          };
+          drawLeaf(64, 108, -0.75, 58, 18, '#13593e', '#2ee09e');
+          drawLeaf(64, 108,  0.75, 58, 18, '#13593e', '#2ee09e');
+          drawLeaf(64, 104,  0.00, 74, 22, '#1a7552', '#52ffbe');
+        }
+        const tex = new THREE.CanvasTexture(c);
+        tex.colorSpace = THREE.SRGBColorSpace;
+        return tex;
+      }
+
+      const tmpCol = new THREE.Color();
+      const petalGeo = new THREE.PlaneGeometry(0.46, 0.58);
+
+      const sakuraGroup = new THREE.Group();
+      landGroup.add(sakuraGroup);
+
+      const sakuraBarkMat = new THREE.MeshStandardMaterial({ color: '#4d2f3c', roughness: 0.88, transparent: true, opacity: 1 });
+      const sRand = rand(2026), sTips = [];
+      function buildSakura(start, dir, len, r0, depth) {
+        const mid = start.clone().addScaledVector(dir, len * 0.5);
+        mid.x += (sRand() - 0.5) * len * 0.25; mid.z += (sRand() - 0.5) * len * 0.25; mid.y += len * 0.1;
+        const end = start.clone().addScaledVector(dir, len);
+        sakuraGroup.add(new THREE.Mesh(branchGeo([start, mid, end], r0, r0 * 0.62, depth <= 1 ? 7 : 5), sakuraBarkMat));
+        if (depth >= 1) sTips.push(end.clone());
+        if (depth >= 2) sTips.push(mid.clone());
+        if (depth >= 3) return;
+        const children = depth === 0 ? 5 : 3;
+        for (let i = 0; i < children; i++) {
+          const a = (i / children) * Math.PI * 2 + (sRand() - 0.5) * 0.85;
+          const d = new THREE.Vector3(dir.x + Math.cos(a)*0.82, Math.max(0.24, dir.y*0.8 + (sRand()-0.2)*0.25), dir.z + Math.sin(a)*0.82).normalize();
+          buildSakura(start.clone().lerp(end, 0.65 + sRand()*0.3), d, len * (0.68 + sRand()*0.15), r0 * 0.58, depth + 1);
+        }
+      }
+      sakuraGroup.add(new THREE.Mesh(branchGeo([new THREE.Vector3(0,-0.25,0), new THREE.Vector3(0.22,2.6,-0.12), new THREE.Vector3(0,6.0,0)], 0.98, 0.45, 9), sakuraBarkMat));
+      for (let i = 0; i < 6; i++) {
+        const a = (i/6)*Math.PI*2;
+        sakuraGroup.add(new THREE.Mesh(branchGeo([
+          new THREE.Vector3(Math.cos(a)*0.35, 0.9, Math.sin(a)*0.35),
+          new THREE.Vector3(Math.cos(a)*1.4, 0.25, Math.sin(a)*1.4),
+          new THREE.Vector3(Math.cos(a)*2.6, -0.1, Math.sin(a)*2.6)
+        ], 0.3, 0.08, 6), sakuraBarkMat));
+        buildSakura(new THREE.Vector3(0,6.0,0), new THREE.Vector3(Math.cos(a)*0.88, 0.58 + sRand()*0.2, Math.sin(a)*0.88).normalize(), 3.9, 0.38, 0);
+      }
+
+      const sLeafCount = isMobile ? 2200 : 3800;
+      const sLeafGeo = createCrossedLeafGeo(1.18);
+      const sLeafMat = new THREE.MeshStandardMaterial({
+        map: makeClusterTex(true), alphaTest: 0.35, side: THREE.DoubleSide, transparent: true, opacity: 0.98
+      });
+      const sLeaves = new THREE.InstancedMesh(sLeafGeo, sLeafMat, sLeafCount);
+      const sBase = new Float32Array(sLeafCount*3), sDisp = new Float32Array(sLeafCount*3), sPhase = new Float32Array(sLeafCount), sScale = new Float32Array(sLeafCount);
+      for (let i = 0; i < sLeafCount; i++) {
+        const tip = sTips[Math.floor(sRand()*sTips.length)];
+        const r = 0.2 + Math.pow(sRand(), 0.6) * 2.25, th = sRand()*Math.PI*2, ph = Math.acos(2*sRand()-1);
+        const x = tip.x + r*Math.sin(ph)*Math.cos(th), y = tip.y + r*Math.cos(ph)*0.72, z = tip.z + r*Math.sin(ph)*Math.sin(th);
+        sBase[i*3]=x; sBase[i*3+1]=y; sBase[i*3+2]=z;
+        const dv = new THREE.Vector3(x,y-5,z).normalize();
+        sDisp[i*3]=dv.x*9; sDisp[i*3+1]=Math.abs(dv.y)*10+2.5; sDisp[i*3+2]=dv.z*9;
+        sPhase[i]=sRand()*Math.PI*2;
+        sScale[i]=0.72 + sRand()*0.72;
+        dummy.position.set(x,y,z); dummy.rotation.set(sRand()*3,sRand()*3,sRand()*3); dummy.scale.setScalar(sScale[i]); dummy.updateMatrix();
+        sLeaves.setMatrixAt(i, dummy.matrix);
+        tmpCol.set(['#ffe0ef','#ffb3d4','#ff8dc0','#ffffff'][i%4]); sLeaves.setColorAt(i, tmpCol);
+      }
+      sLeaves.instanceColor.needsUpdate = true; sakuraGroup.add(sLeaves);
+
+      const sFallCount = isMobile ? 240 : 420;
+      const sFallMat = new THREE.MeshBasicMaterial({ map: makeClusterTex(true), color: '#ffc2de', side: THREE.DoubleSide, transparent: true, opacity: 0.92, depthWrite: false });
+      const sFalling = new THREE.InstancedMesh(petalGeo, sFallMat, sFallCount);
+      const sFallData = [];
+      for (let i = 0; i < sFallCount; i++) {
+        sFallData.push({ x: (sRand()-0.5)*24, y: sRand()*15, z: (sRand()-0.5)*24, vy: 0.55+sRand()*0.8, vx: 0.3+sRand()*0.4, ph: sRand()*Math.PI*2, rs: (sRand()-0.5)*2.4 });
+      }
+      sakuraGroup.add(sFalling);
+
+      const worldGroup = new THREE.Group();
+      worldGroup.visible = false;
+      landGroup.add(worldGroup);
+
+      const worldCanopyPivot = new THREE.Group();
+      worldGroup.add(worldCanopyPivot);
+
+      const worldBarkMat = new THREE.MeshStandardMaterial({
+        color: '#1b3d33', emissive: '#0fd992', emissiveIntensity: 0.65,
+        roughness: 0.62, metalness: 0.14, transparent: true, opacity: 0
+      });
+      const wRand = rand(777), wTips = [];
+      function buildWorld(start, dir, len, r0, depth) {
+        const mid = start.clone().addScaledVector(dir, len * 0.45);
+        mid.x += (wRand()-0.5)*len*0.36; mid.z += (wRand()-0.5)*len*0.36;
+        const end = start.clone().addScaledVector(dir, len);
+        worldCanopyPivot.add(new THREE.Mesh(branchGeo([start, mid, end], r0, r0*0.62, depth <= 1 ? 7 : 5), worldBarkMat));
+        if (depth >= 1) wTips.push(end.clone());
+        if (depth >= 2) wTips.push(mid.clone());
+        if (depth >= 3) return;
+        const children = depth === 0 ? 4 : 3;
+        for (let i = 0; i < children; i++) {
+          const a = (i/children)*Math.PI*2 + (wRand()-0.5);
+          const d = new THREE.Vector3(dir.x*0.75+Math.cos(a)*0.88, Math.max(0.18,dir.y*0.8 + (wRand()-0.2)*0.28), dir.z*0.75+Math.sin(a)*0.88).normalize();
+          buildWorld(start.clone().lerp(end, 0.62 + wRand()*0.3), d, len*(0.68+wRand()*0.15), r0*0.58, depth+1);
+        }
+        }
+      worldCanopyPivot.add(new THREE.Mesh(branchGeo([new THREE.Vector3(0,-0.25,0), new THREE.Vector3(0,4.2,0), new THREE.Vector3(0,8.2,0)], 1.2, 0.56, 9), worldBarkMat));
+      for (let i = 0; i < 9; i++) {
+        const a = (i/9)*Math.PI*2;
+        worldCanopyPivot.add(new THREE.Mesh(branchGeo([
+          new THREE.Vector3(Math.cos(a)*0.45, 1.1, Math.sin(a)*0.45),
+          new THREE.Vector3(Math.cos(a)*1.9, 0.3, Math.sin(a)*1.9),
+          new THREE.Vector3(Math.cos(a)*3.8, -0.1, Math.sin(a)*3.8)
+        ], 0.36, 0.09, 6), worldBarkMat));
+        buildWorld(new THREE.Vector3(0,7.5,0), new THREE.Vector3(Math.cos(a)*0.96, 0.52 + wRand()*0.25, Math.sin(a)*0.96).normalize(), 4.6, 0.44, 0);
+      }
+
+      const wLeafCount = isMobile ? 2400 : 4200;
+      const wLeafGeo = createCrossedLeafGeo(1.32);
+      const wLeafMat = new THREE.MeshStandardMaterial({
+        map: makeClusterTex(false), alphaTest: 0.35, side: THREE.DoubleSide,
+        emissive: '#0e7a54', emissiveIntensity: 0.52, transparent: true, opacity: 0
+      });
+      const wLeaves = new THREE.InstancedMesh(wLeafGeo, wLeafMat, wLeafCount);
+      for (let i = 0; i < wLeafCount; i++) {
+        const tip = wTips[Math.floor(wRand()*wTips.length)];
+        const r = 0.25 + Math.pow(wRand(), 0.6)*2.45, th = wRand()*Math.PI*2, ph = Math.acos(2*wRand()-1);
+        dummy.position.set(tip.x+r*Math.sin(ph)*Math.cos(th), tip.y+r*Math.cos(ph)*0.72, tip.z+r*Math.sin(ph)*Math.sin(th));
+        dummy.rotation.set(wRand()*3, wRand()*3, wRand()*3); dummy.scale.setScalar(0.82+wRand()*0.78); dummy.updateMatrix();
+        wLeaves.setMatrixAt(i, dummy.matrix);
+        tmpCol.set(['#1fb87e','#2ee6a0','#4fffbe','#14855c'][i%4]); wLeaves.setColorAt(i, tmpCol);
+      }
+      wLeaves.instanceColor.needsUpdate = true; worldCanopyPivot.add(wLeaves);
+
+      const auraSpriteMat = new THREE.SpriteMaterial({
+        map: softAuraTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      const auraSprite = new THREE.Sprite(auraSpriteMat);
+      auraSprite.position.set(0, 8.8, 0);
+      auraSprite.scale.set(28, 24, 1);
+      worldGroup.add(auraSprite);
+
+      const groundAuraMat = new THREE.MeshBasicMaterial({
+        map: softAuraTex, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, side: THREE.DoubleSide
+      });
+      const groundAura = new THREE.Mesh(new THREE.PlaneGeometry(34, 34).rotateX(-Math.PI / 2), groundAuraMat);
+      groundAura.position.y = 0.06;
+      worldGroup.add(groundAura);
+
+      const wFallCount = isMobile ? 200 : 360;
+      const wFallMat = new THREE.MeshBasicMaterial({ map: makeClusterTex(false), color: '#6effcd', side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false });
+      const wFalling = new THREE.InstancedMesh(petalGeo, wFallMat, wFallCount);
+      const wFallData = [];
+      for (let i = 0; i < wFallCount; i++) {
+        wFallData.push({ x: (wRand()-0.5)*26, y: wRand()*17, z: (wRand()-0.5)*26, vy: 0.48+wRand()*0.68, vx: 0.25+wRand()*0.35, ph: wRand()*Math.PI*2, rs: (wRand()-0.5)*2.2 });
+      }
+      worldGroup.add(wFalling);
+
+      const wtStarCount = isMobile ? 220 : 400;
+      const wtStarPos = new Float32Array(wtStarCount * 3);
+      const wtStarData = [];
+      for (let i = 0; i < wtStarCount; i++) {
+        const a = wRand() * Math.PI * 2, r = 2.5 + wRand() * 17, y = 1 + wRand() * 18;
+        wtStarPos[i*3] = Math.cos(a)*r; wtStarPos[i*3+1] = y; wtStarPos[i*3+2] = Math.sin(a)*r;
+        wtStarData.push({ a, r, baseY: y, ph: wRand()*Math.PI*2, sp: 0.14 + wRand()*0.35 });
+      }
+      const wtStarGeo = new THREE.BufferGeometry();
+      wtStarGeo.setAttribute('position', new THREE.BufferAttribute(wtStarPos, 3));
+      const wtStarMat = new THREE.PointsMaterial({
+        map: softStarTex, color: '#b8ffea', size: 1.15,
+        transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false
+      });
+      worldGroup.add(new THREE.Points(wtStarGeo, wtStarMat));
+
+      let isWorld = false, targetP = 0, currP = 0;
+      let spaceMode = false, spaceBlend = 0, camGoalDist = null;
+      let followEarthCamera = false;
+      const lastEarthFollowPosition = new THREE.Vector3();
+      const sakuraFocusPoint = new THREE.Vector3(0, 4.5, 0);
+      const earthFocusPoint = new THREE.Vector3();
+      const cameraFocusPoint = new THREE.Vector3();
+      const orbitSidePoint = new THREE.Vector3();
+
+      const btn = document.getElementById('transform-btn');
+      const title = document.getElementById('title');
+      const modeLbl = document.getElementById('mode-lbl');
+      const earthBtn = document.getElementById('earth-btn');
+      const landBtn = document.getElementById('land-btn');
+
+      btn.addEventListener('click', () => {
+        isWorld = !isWorld; targetP = isWorld ? 1 : 0;
+        document.body.classList.toggle('world-mode', isWorld);
+        title.textContent = isWorld ? 'WORLD TREE' : 'SAKURA TREE';
+        btn.textContent = isWorld ? 'RETURN TO SAKURA TREE' : 'AWAKEN THE WORLD TREE';
+        modeLbl.textContent = isWorld ? 'World Tree Form' : 'Sakura Form';
+        if (spaceMode) {
+          spaceMode = false;
+          camGoalDist = landCamDist;
+          earthBtn.classList.remove('active');
+          landBtn.classList.add('active');
+        }
+      });
+    earthBtn.addEventListener('click', () => {
+        // Aim at the Earth's actual current orbital position, not the old Sakura target.
+        const earthAnchor = earthGroup.position.clone();
+        const viewDir = camera.position.clone().sub(controls.target).normalize();
+        controls.target.copy(earthAnchor);
+        camera.position.copy(earthAnchor).addScaledVector(viewDir, Math.max(camera.position.distanceTo(controls.target), earthCamDist));
+        lastEarthFollowPosition.copy(earthAnchor);
+        followEarthCamera = true;
+        spaceMode = true;
+        camGoalDist = earthCamDist;
+        earthBtn.classList.add('active');
+        landBtn.classList.remove('active');
+      });
+
+      landBtn.addEventListener('click', () => {
+        followEarthCamera = false;
+        spaceMode = false;
+        camGoalDist = landCamDist;
+        landBtn.classList.add('active');
+        earthBtn.classList.remove('active');
+      });
+
+      controls.maxDistance = 500;
+      controls.minDistance = 2.5;
+      const distancePill = document.getElementById('distance-pill');
+      const mapModal = document.getElementById('map-modal');
+      const letterModal = document.getElementById('letter-modal');
+      const gpsStatusEl = document.getElementById('open-gps-status');
+      const vCoords = [27.5800, 77.7000], kCoords = [22.5726, 88.3639];
+      let leafletMap = null, openMarker = null, lastSnapshotCoords = null;
+      function haversineKm(a, b) {
+        const R = 6371, dLat = (b[0] - a[0]) * Math.PI / 180, dLon = (b[1] - a[1]) * Math.PI / 180;
+        const x = Math.sin(dLat/2)**2 + Math.cos(a[0]*Math.PI/180)*Math.cos(b[0]*Math.PI/180)*Math.sin(dLon/2)**2;
+        return R * 2 * Math.atan2(Math.sqrt(x), Math.sqrt(1 - x));
+      }
+      function applySnapshotToMap(c, label) {
+        const km = Math.round(haversineKm(vCoords, c));
+        document.getElementById('aerial-stat').textContent = `${km.toLocaleString()} km (from Vrindavan)`;
+        document.getElementById('snapshot-coord-stat').textContent = `${c[0].toFixed(2)}° N, ${c[1].toFixed(2)}° E`;
+        if (leafletMap) {
+          if (openMarker) leafletMap.removeLayer(openMarker);
+          openMarker = L.circleMarker(c, { radius: 7, color: '#ff94c0', fillColor: '#ff94c0', fillOpacity: 0.9 }).addTo(leafletMap).bindPopup(`<b>${label}</b>`);
+        }
+      }
+      function initLeafletMap() {
+        if (leafletMap || typeof L === 'undefined') return;
+        leafletMap = L.map('sat-map', { zoomControl: true }).fitBounds([vCoords, kCoords], { padding: [36, 36] });
+        L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', { maxZoom: 18 }).addTo(leafletMap);
+        L.marker(vCoords).addTo(leafletMap).bindPopup('<b>Vrindavan, UP</b>');
+        L.marker(kCoords).addTo(leafletMap).bindPopup('<b>Kolkata, WB</b>');
+        L.polyline([vCoords, kCoords], { color: '#ffd48a', weight: 2.5, dashArray: '6, 8' }).addTo(leafletMap);
+        if (lastSnapshotCoords) applySnapshotToMap(lastSnapshotCoords, 'Opened Here (Snapshot)');
+      }
+      function runOnOpenLocationSnapshot() {
+        if (!navigator.geolocation) return;
+        navigator.geolocation.getCurrentPosition((pos) => {
+          lastSnapshotCoords = [pos.coords.latitude, pos.coords.longitude];
+          gpsStatusEl.textContent = `On-open snapshot: ${lastSnapshotCoords[0].toFixed(2)}° N, ${lastSnapshotCoords[1].toFixed(2)}° E`;
+          applySnapshotToMap(lastSnapshotCoords, 'Opened Here (Snapshot)');
+        }, () => {
+          gpsStatusEl.textContent = 'On-open check: showing Vrindavan & Kolkata';
+        }, { enableHighAccuracy: false, timeout: 8000, maximumAge: 0 });
+      }
+      runOnOpenLocationSnapshot();
+      function openMap() { mapModal.classList.add('open'); setTimeout(() => { initLeafletMap(); if (leafletMap) leafletMap.invalidateSize(); }, 80); }
+      document.getElementById('map-btn').addEventListener('click', openMap);
+      distancePill.addEventListener('click', openMap);
+      document.getElementById('map-close').addEventListener('click', () => mapModal.classList.remove('open'));
+      mapModal.addEventListener('click', (e) => { if (e.target === mapModal) mapModal.classList.remove('open'); });
+      document.querySelectorAll('.chip-btn[data-view]').forEach((chip) => {
+        chip.addEventListener('click', () => {
+          document.querySelectorAll('.chip-btn[data-view]').forEach((c) => c.classList.remove('active'));
+          chip.classList.add('active');
+          if (!leafletMap) return;
+          const v = chip.dataset.view;
+          if (v === 'vrindavan') leafletMap.flyTo(vCoords, 13, { duration: 1.2 });
+          else if (v === 'kolkata') leafletMap.flyTo(kCoords, 12, { duration: 1.2 });
+          else leafletMap.flyToBounds([vCoords, kCoords], { padding: [36, 36], duration: 1.2 });
+        });
+      });
+      document.getElementById('view-snapshot-btn').addEventListener('click', () => {
+        initLeafletMap();
+        if (leafletMap && lastSnapshotCoords) leafletMap.flyTo(lastSnapshotCoords, 11, { duration: 1.1 });
+      });
+      const notes = {
+        newyear: '<p>My love,</p><p>Even with <strong>1,209 km</strong> of sky between Vrindavan and Kolkata, we still look up at the very same moon.</p><div class="letter-sign">— Always yours, Anand</div>',
+        miss: '<p>Switch to <strong>Earth</strong> to see the golden arc between Vrindavan and Kolkata, or tap <strong>◎</strong> for the satellite map.</p><div class="letter-sign">— Anand</div>',
+        calm: '<p>Take a slow breath and let the petals fall.</p><div class="letter-sign">— Anand</div>'
+      };
+      const letterContent = document.getElementById('letter-content');
+      document.querySelectorAll('.letter-tabs .chip-btn').forEach((tab) => {
+        tab.addEventListener('click', () => {
+          document.querySelectorAll('.letter-tabs .chip-btn').forEach((t) => t.classList.remove('active'));
+          tab.classList.add('active');
+          letterContent.innerHTML = notes[tab.dataset.note] || notes.newyear;
+        });
+      });
+      document.getElementById('letter-btn').addEventListener('click', () => letterModal.classList.add('open'));
+      document.getElementById('letter-close').addEventListener('click', () => letterModal.classList.remove('open'));
+      letterModal.addEventListener('click', (e) => { if (e.target === letterModal) letterModal.classList.remove('open'); });
+      let hudHidden = false;
+      document.getElementById('hud-hide-btn').addEventListener('click', function() {
+        hudHidden = !hudHidden;
+        document.querySelector('.hud').style.opacity = hudHidden ? '0' : '1';
+        document.querySelector('.cam-buttons').style.opacity = hudHidden ? '0' : '1';
+        document.querySelector('.cam-buttons').style.pointerEvents = hudHidden ? 'none' : 'auto';
+        document.querySelectorAll('.left-buttons .icon-btn:not(#hud-hide-btn)').forEach((b) => {
+          b.style.opacity = hudHidden ? '0' : '1';
+          b.style.pointerEvents = hudHidden ? 'none' : 'auto';
+        });
+        this.classList.toggle('playing', hudHidden);
+      });
+      // Keep the Sakura scene active through almost the entire zoom range.
+      // Only hand off to the solar-system view when the user is genuinely
+      // at the far end of the zoom-out range (maxDistance is 500).
+      // The lower return threshold preserves a deliberate zoom-in handoff.
+      const spaceEnterDistance = controls.maxDistance - 15; // 485 of 500
+      const landReturnDistance = 50;
+      function stepCameraZoom(factor) {
+        if (mapModal.classList.contains('open') && leafletMap) {
+          if (factor < 1) leafletMap.zoomIn(1); else leafletMap.zoomOut(1);
+          return;
+        }
+        const curDist = camera.position.clone().sub(controls.target).length();
+        const nextDist = THREE.MathUtils.clamp((camGoalDist ?? curDist) * factor, 2.5, controls.maxDistance);
+        // Let the animation loop perform the Sakura/Earth anchor handoff only
+        // after this zoom step reaches its requested distance. This keeps the
+        // button zoom and touch/mouse zoom behaviour identical.
+        camGoalDist = nextDist;
+      }
+      document.getElementById('zoom-in-btn').addEventListener('click', () => stepCameraZoom(0.88));
+      document.getElementById('zoom-out-btn').addEventListener('click', () => stepCameraZoom(1.14));
+      document.getElementById('zoom-reset-btn').addEventListener('click', () => {
+        if (mapModal.classList.contains('open') && leafletMap) { leafletMap.fitBounds([vCoords, kCoords], { padding: [36, 36] }); return; }
+        camGoalDist = spaceMode ? earthCamDist : landCamDist;
+      });
+      controls.addEventListener('start', () => { camGoalDist = null; });
+
+      // One sun for the entire Sakura landscape; the world-tree transformation remains independent.
+      const phaseSun = new THREE.Group();
+      const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(12.5, 48, 36), new THREE.MeshBasicMaterial({color: 0xffdf9a, fog: false}));
+      phaseSun.add(sunDisc);
+      const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({map: softStarTex, color: 0xffc36b, transparent: true, opacity: 0.55, depthWrite: false, fog: false}));
+      sunGlow.scale.set(72,72,1); phaseSun.add(sunGlow); scene.add(phaseSun);
+      // A layered, turbulent red-orange Sun with a broad chromatic corona.
+      const spaceSun = new THREE.Group();
+      const spaceSunDisc = new THREE.Mesh(new THREE.SphereGeometry(16, 96, 64),
+        new THREE.ShaderMaterial({
+          uniforms: { uTime: { value: 0 } },
+          vertexShader: `varying vec3 vN; varying vec3 vP; varying vec2 vUv; void main(){ vN=normalize(normalMatrix*normal); vP=position; vUv=uv; gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0); }`,
+          fragmentShader: `uniform float uTime; varying vec3 vN; varying vec3 vP; varying vec2 vUv;
+            float hash(vec3 p){ return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453); }
+            float noise(vec3 p){ vec3 i=floor(p), f=fract(p); f=f*f*(3.0-2.0*f); return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z); }
+            void main(){ vec3 p=normalize(vP)*5.0; float n=noise(p+vec3(0.0,uTime*0.12,uTime*0.07)); float bands=0.5+0.5*sin(vUv.y*90.0+uTime*1.7+n*8.0); float hot=smoothstep(0.28,0.92,n*0.72+bands*0.42); vec3 deep=vec3(0.42,0.012,0.018); vec3 red=vec3(0.92,0.055,0.018); vec3 ember=vec3(1.0,0.24,0.035); vec3 gold=vec3(1.0,0.72,0.22); vec3 col=mix(deep,red,hot); col=mix(col,ember,smoothstep(0.35,0.82,bands)*0.72); col=mix(col,gold,pow(hot,4.0)*0.5); float limb=0.72+0.28*max(dot(normalize(vN),normalize(vec3(0.3,0.45,1.0))),0.0); gl_FragColor=vec4(col*limb,1.0); }`
+        }));
+      const coronaOuter = new THREE.Sprite(new THREE.SpriteMaterial({map: softStarTex, color: 0xb51b2a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}));
+      coronaOuter.scale.set(150,150,1);
+      const coronaMid = new THREE.Sprite(new THREE.SpriteMaterial({map: softStarTex, color: 0xff3b19, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}));
+      coronaMid.scale.set(92,92,1);
+      const coronaGold = new THREE.Sprite(new THREE.SpriteMaterial({map: softStarTex, color: 0xffb34a, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}));
+      coronaGold.scale.set(54,54,1);
+      const spaceSunGlow = new THREE.Sprite(new THREE.SpriteMaterial({map: softStarTex, color: 0xff6a26, transparent: true, opacity: 0, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}));
+      spaceSunGlow.scale.set(190,190,1);
+      spaceSun.add(coronaOuter, spaceSunGlow, coronaMid, coronaGold, spaceSunDisc);
+      spaceSun.position.copy(solarSystemCenter);
+      spaceSun.visible = false;
+      scene.add(spaceSun);
+
+      // Distant colored nebula clouds, layered as soft volumetric-looking gas fields.
+      function makeNebulaTexture(core, edge) {
+        const c = document.createElement('canvas'); c.width = 256; c.height = 256;
+        const g = c.getContext('2d');
+        const grad = g.createRadialGradient(128,128,5,128,128,126);
+        grad.addColorStop(0, core); grad.addColorStop(0.32, core); grad.addColorStop(0.72, edge); grad.addColorStop(1, 'rgba(0,0,0,0)');
+        g.fillStyle = grad; g.fillRect(0,0,256,256);
+        return new THREE.CanvasTexture(c);
+      }
+      const nebulaDefs = [
+        {p:[-205,72,-245],s:[190,120],c:['rgba(110,45,190,0.30)','rgba(55,30,130,0.13)']},
+        {p:[210,-65,-300],s:[220,145],c:['rgba(20,130,190,0.25)','rgba(30,55,145,0.12)']},
+        {p:[-55,150,250],s:[180,125],c:['rgba(190,45,95,0.24)','rgba(100,30,110,0.10)']},
+        {p:[255,95,135],s:[165,110],c:['rgba(130,55,210,0.22)','rgba(55,45,145,0.10)']}
+      ];
+      const nebulae = nebulaDefs.map((d,i)=>{
+        const m=new THREE.SpriteMaterial({map:makeNebulaTexture(d.c[0],d.c[1]),transparent:true,opacity:0,depthWrite:false,blending:THREE.AdditiveBlending,fog:false});
+        const sp=new THREE.Sprite(m); sp.position.set(...d.p).add(solarSystemCenter); sp.scale.set(d.s[0],d.s[1],1); sp.material.rotation=i*0.73; scene.add(sp); return sp;
+      });
+
+      // Small comets drift through the deep field with luminous, tapered tails.
+      const comets = Array.from({length: isMobile ? 3 : 6}, (_,i)=>{
+        const g=new THREE.Group();
+        const head=new THREE.Mesh(new THREE.SphereGeometry(1.15,16,12),new THREE.MeshBasicMaterial({color:i%2?0xb9eaff:0xffe2b0}));
+        const tailGeo=new THREE.BufferGeometry(); tailGeo.setAttribute('position',new THREE.BufferAttribute(new Float32Array(6),3));
+        const tail=new THREE.Line(tailGeo,new THREE.LineBasicMaterial({color:i%2?0x7dcfff:0xffc27c,transparent:true,opacity:0.85}));
+        g.add(tail,head); scene.add(g); return {g,tail,phase:i*1.7,speed:0.13+i*0.025,radius:190+i*28,tilt:(i-2.5)*0.18};
+      });
+      const earthOrbitTrack = new THREE.LineLoop(
+        new THREE.BufferGeometry().setFromPoints(Array.from({length: 240}, (_, i) => {
+          const a = i * Math.PI * 2 / 240;
+          return solarSystemCenter.clone().add(new THREE.Vector3(Math.cos(a) * earthOrbitRadius, 4.5, Math.sin(a) * earthOrbitRadius));
+        })),
+        new THREE.LineBasicMaterial({color: 0x9bbde8, transparent: true, opacity: 0.18, depthWrite: false})
+      );
+      earthOrbitTrack.visible = false;
+      scene.add(earthOrbitTrack);
+      const phaseProfiles = {
+        morning: {sky:'#f4b9a1', light:'#ffe0a8', hemi:'#ffe2d3', intensity:2.0, ambient:1.15, pos:[-38,19,-60]},
+        afternoon: {sky:'#6fa8dc', light:'#fff5e4', hemi:'#d8ebff', intensity:2.1, ambient:1.25, pos:[15,47,-60]},
+        evening: {sky:'#c57679', light:'#ffb16b', hemi:'#e5b0bd', intensity:1.65, ambient:0.95, pos:[38,13,-60]},
+        night: {sky:'#101a38', light:'#b9ceff', hemi:'#9bb7ef', intensity:0.18, ambient:0.42, pos:[38,13,-60]}
+      };
+      let phaseMode='auto', phaseCurrent='afternoon';
+      try { const saved=localStorage.getItem('sakuraPhaseMode'); if(saved==='auto'||['morning','afternoon','night'].includes(saved)) phaseMode=saved; } catch(e) {}
+      const phaseSky=new THREE.Color(), phaseLight=new THREE.Color(), phaseHemi=new THREE.Color();
+      let phaseIntensity=2.1, phaseAmbient=1.25, phasePosition=new THREE.Vector3(15,47,-60);
+      function phaseAtTime(){ const h=Number(new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Kolkata',hour:'2-digit',hourCycle:'h23'}).format(new Date())); return h>=6&&h<12?'morning':h>=12&&h<17?'afternoon':h>=17&&h<20?'evening':'night'; }
+      function updatePhaseUI(){
+        const autoBtn=document.getElementById('phase-auto-btn');
+        if(autoBtn) autoBtn.setAttribute('aria-pressed',String(phaseMode==='auto'));
+        const cycleBtn=document.getElementById('phase-cycle-btn');
+        if(cycleBtn) {
+          cycleBtn.setAttribute('aria-pressed',String(phaseMode!=='auto'));
+          cycleBtn.title='Manual World Phase · current: '+(phaseMode==='auto'?'Automatic':phaseCurrent[0].toUpperCase()+phaseCurrent.slice(1))+' · tap to advance';
+        }
+      }
+      document.getElementById('phase-auto-btn').addEventListener('click',()=>{
+        phaseMode='auto'; phaseCurrent=phaseAtTime();
+        try{localStorage.setItem('sakuraPhaseMode','auto');}catch(e){}
+        updatePhaseUI();
+      });
+      const manualPhases=['morning','afternoon','night'];
+      document.getElementById('phase-cycle-btn').addEventListener('click',()=>{
+        const currentIndex=phaseMode==='auto'?-1:manualPhases.indexOf(phaseMode);
+        phaseMode=manualPhases[(currentIndex+1)%manualPhases.length]; phaseCurrent=phaseMode;
+        try{localStorage.setItem('sakuraPhaseMode',phaseMode);}catch(e){}
+        updatePhaseUI();
+      });
+      phaseCurrent=phaseMode==='auto'?phaseAtTime():phaseMode; updatePhaseUI();
+      const clock = new THREE.Clock(), tmpBg = new THREE.Color(), tmpLandBg = new THREE.Color();
+      function animate() {
+        requestAnimationFrame(animate);
+        const dt = Math.min(clock.getDelta(), 0.05), t = clock.getElapsedTime();
+
+        // Switch between two authored camera anchors. Do not interpolate the
+        // camera target across interstellar coordinates: that is what caused
+        // the zoom to linger on empty stars before returning to Sakura.
+        const zoomDistance = camera.position.distanceTo(controls.target);
+        if (camGoalDist === null) {
+          if (!spaceMode && zoomDistance >= spaceEnterDistance) {
+            const viewDir = camera.position.clone().sub(controls.target).normalize();
+            const earthX = solarSystemCenter.x + Math.cos(earthOrbitAngle) * earthOrbitRadius;
+            const earthZ = solarSystemCenter.z + Math.sin(earthOrbitAngle) * earthOrbitRadius;
+            const earthAnchor = new THREE.Vector3(earthX, solarSystemCenter.y + 4.5, earthZ);
+            spaceMode = true;
+            controls.target.copy(earthAnchor);
+            camera.position.copy(earthAnchor).addScaledVector(viewDir, earthCamDist);
+            lastEarthFollowPosition.copy(earthAnchor);
+            followEarthCamera = true;
+            earthBtn.classList.add('active'); landBtn.classList.remove('active');
+          } else if (spaceMode && zoomDistance < landReturnDistance) {
+            const viewDir = camera.position.clone().sub(controls.target).normalize();
+            spaceMode = false;
+            followEarthCamera = false;
+            controls.target.copy(sakuraFocusPoint);
+            camera.position.copy(sakuraFocusPoint).addScaledVector(viewDir, landCamDist);
+            earthBtn.classList.remove('active'); landBtn.classList.add('active');
+          }
+        }
+        const targetSpace = spaceMode ? 1 : 0;
+        spaceBlend += (targetSpace - spaceBlend) * Math.min(1, dt * 1.15);
+
+        if (camGoalDist !== null) {
+          const dir = camera.position.clone().sub(controls.target).normalize();
+          const desired = controls.target.clone().addScaledVector(dir, camGoalDist);
+          camera.position.lerp(desired, 0.045);
+          if (Math.abs(camera.position.distanceTo(controls.target) - camGoalDist) < 0.35) camGoalDist = null;
+        }
+
+        currP += (targetP - currP) * Math.min(1, dt * 1.6);
+        const sVis = Math.max(0, 1 - currP * 1.3);
+        const wVis = Math.max(0, (currP - 0.2) / 0.8);
+
+        const nextPhase=phaseMode==='auto'?phaseAtTime():phaseMode; if(nextPhase!==phaseCurrent){phaseCurrent=nextPhase;updatePhaseUI();}
+        const profile=phaseProfiles[phaseCurrent], blend=Math.min(1,dt*1.8);
+        phaseSky.lerp(new THREE.Color(profile.sky),blend); phaseLight.lerp(new THREE.Color(profile.light),blend); phaseHemi.lerp(new THREE.Color(profile.hemi),blend);
+        phaseIntensity+=(profile.intensity-phaseIntensity)*blend; phaseAmbient+=(profile.ambient-phaseAmbient)*blend;
+        phasePosition.lerp(new THREE.Vector3(...profile.pos),blend);
+        phaseSun.visible=phaseCurrent!=='night' && currP<0.8 && spaceBlend<0.8;
+        phaseSun.scale.setScalar(1);
+        tmpLandBg.copy(phaseSky).lerp(bgWorldNight, currP);
+        tmpBg.copy(tmpLandBg).lerp(bgSpace, spaceBlend);
+        scene.background.copy(tmpBg);
+        scene.fog.color.copy(tmpBg);
+        scene.fog.density = THREE.MathUtils.lerp(THREE.MathUtils.lerp(0.00135, 0.00155, currP), 0.0008, spaceBlend);
+
+        const auraBreath = 0.65 + Math.sin(t * 1.6) * 0.35;
+        sunLight.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(phaseIntensity, 0.25, currP), 2.3, spaceBlend);
+        sunLight.color.copy(phaseLight); sunLight.position.copy(phaseSun.position);
+        hemiLight.color.copy(phaseHemi);
+        moonLight.intensity = 1.65 * Math.max(currP,phaseCurrent==='night'?0.65:0) * (1 - spaceBlend);
+        worldGlowPt.intensity = (95 + auraBreath * 95) * currP * (1 - spaceBlend);
+        worldCorePt.intensity = (55 + auraBreath * 70) * currP * (1 - spaceBlend);
+        hemiLight.intensity = THREE.MathUtils.lerp(THREE.MathUtils.lerp(phaseAmbient, 0.38, currP), 0.85, spaceBlend);
+
+        const earthVis = spaceBlend;
+        earthGroup.visible = earthVis > 0.02;
+        orbitMoonPivot.visible = earthVis > 0.02;
+        spaceSun.visible = earthVis > 0.02;
+        spaceSunDisc.material.uniforms.uTime.value = t;
+        coronaOuter.material.opacity = 0.20 * spaceBlend;
+        coronaMid.material.opacity = 0.34 * spaceBlend;
+        coronaGold.material.opacity = 0.48 * spaceBlend;
+        nebulae.forEach((n,i) => { n.material.opacity = spaceBlend * (0.55 + 0.12 * Math.sin(t * 0.18 + i)); n.material.rotation += dt * (i%2 ? -0.004 : 0.003); });
+        comets.forEach((c,i) => {
+          const a = t * c.speed + c.phase;
+          const x = Math.cos(a) * c.radius;
+          const y = Math.sin(a * 0.71 + i) * (55 + i * 5) + c.tilt * 35;
+          const z = Math.sin(a) * c.radius * 0.72;
+          c.g.position.set(x,y,z).add(solarSystemCenter); c.g.visible = spaceBlend > 0.04;
+          const tailPos = c.tail.geometry.attributes.position;
+          tailPos.setXYZ(0,0,0,0); tailPos.setXYZ(1,-Math.cos(a)*23,-Math.sin(a*0.71+i)*12,-Math.sin(a)*18); tailPos.needsUpdate=true; c.tail.geometry.computeBoundingSphere();
+        });
+        earthOrbitTrack.visible = earthVis > 0.02;
+        if (earthGroup.visible) {
+          earthOrbitAngle += dt * earthOrbitSpeed;
+          const earthX = solarSystemCenter.x + Math.cos(earthOrbitAngle) * earthOrbitRadius;
+          const earthZ = solarSystemCenter.z + Math.sin(earthOrbitAngle) * earthOrbitRadius;
+          earthGroup.position.set(earthX, solarSystemCenter.y + 4.5, earthZ);
+          // Keep the camera aimed at Earth as it continues along its orbit.
+          if (spaceMode && followEarthCamera) {
+            const followDelta = earthGroup.position.clone().sub(lastEarthFollowPosition);
+            camera.position.add(followDelta);
+            controls.target.add(followDelta);
+            lastEarthFollowPosition.copy(earthGroup.position);
+          }
+          orbitMoonPivot.position.set(earthX, solarSystemCenter.y + 4.5, earthZ);
+          earthMat.opacity = earthVis;
+          cloudMat.opacity = earthVis * 0.34;
+          atmoMat.opacity = earthVis * 0.18;
+          pinMatV.opacity = earthVis; pinMatK.opacity = earthVis; arcMat.opacity = earthVis * 0.85;
+          orbitMoonMat.uniforms.uOpacity.value = earthVis;
+          earthGroup.rotation.y = indiaBaseRotY + Math.sin(t * 0.08) * 0.14;
+          earthGroup.rotation.x = indiaBaseRotX * 0.55;
+          cloudMesh.rotation.y += dt * 0.022;
+          orbitMoonPivot.rotation.y += dt * 0.24;
+        }
+
+        const landVis = 1 - spaceBlend;
+        landGroup.visible = landVis > 0.02;
+        if (landGroup.visible) {
+          landMat.opacity = landVis;
+          bladeMat.opacity = landVis;
+          bladeMat.color.set('#397d3f').lerp(new THREE.Color('#19382a'), currP);
+
+          sakuraGroup.visible = sVis > 0.01;
+          if (sakuraGroup.visible) {
+            sakuraBarkMat.opacity = sVis * landVis;
+            sLeafMat.opacity = sVis * landVis * 0.98;
+            sFallMat.opacity = sVis * landVis * 0.92;
+            const disp = Math.pow(currP, 1.35);
+            for (let i = 0; i < sLeafCount; i++) {
+              const sway = Math.sin(t * 0.8 + sPhase[i]) * 0.05;
+              dummy.position.set(sBase[i*3]+sway+sDisp[i*3]*disp, sBase[i*3+1]+sDisp[i*3+1]*disp, sBase[i*3+2]+sDisp[i*3+2]*disp);
+              dummy.rotation.set(sPhase[i]+t*0.12, sPhase[i], sway*2); dummy.scale.setScalar(sScale[i]); dummy.updateMatrix();
+              sLeaves.setMatrixAt(i, dummy.matrix);
+            }
+            sLeaves.instanceMatrix.needsUpdate = true;
+
+            for (let i = 0; i < sFallCount; i++) {
+              const d = sFallData[i];
+              d.y -= d.vy * dt; d.x += Math.sin(t * 0.9 + d.ph) * d.vx * dt;
+              if (d.y < 0.05) { d.y = 13 + Math.random()*3; d.x = (Math.random()-0.5)*22; d.z = (Math.random()-0.5)*22; }
+              dummy.position.set(d.x, d.y, d.z); dummy.rotation.set(t*d.rs, t*d.rs*0.7, d.ph); dummy.scale.setScalar(1); dummy.updateMatrix();
+              sFalling.setMatrixAt(i, dummy.matrix);
+            }
+            sFalling.instanceMatrix.needsUpdate = true;
+          }
+
+          worldGroup.visible = wVis > 0.01;
+          if (worldGroup.visible) {
+            worldBarkMat.opacity = wVis * landVis;
+            worldBarkMat.emissiveIntensity = 0.45 + auraBreath * 0.55;
+            wLeafMat.opacity = wVis * landVis * 0.98;
+            wLeafMat.emissiveIntensity = 0.35 + auraBreath * 0.42;
+            wFallMat.opacity = wVis * landVis * 0.88;
+            wtStarMat.opacity = wVis * landVis * 0.92;
+
+            worldCanopyPivot.rotation.z = Math.sin(t * 0.65) * 0.035;
+            worldCanopyPivot.rotation.x = Math.cos(t * 0.5) * 0.025;
+
+            auraSpriteMat.opacity = wVis * landVis * (0.28 + auraBreath * 0.32);
+            const aScale = 25 + auraBreath * 7;
+            auraSprite.scale.set(aScale, aScale * 0.85, 1);
+
+            groundAuraMat.opacity = wVis * landVis * (0.3 + auraBreath * 0.32);
+            const gScale = 0.9 + auraBreath * 0.25;
+            groundAura.scale.set(gScale, gScale, 1);
+
+            for (let i = 0; i < wFallCount; i++) {
+              const d = wFallData[i];
+              d.y -= d.vy * dt; d.x += Math.sin(t * 0.8 + d.ph) * d.vx * dt;
+              if (d.y < 0.05) { d.y = 15 + Math.random()*3; d.x = (Math.random()-0.5)*24; d.z = (Math.random()-0.5)*24; }
+              dummy.position.set(d.x, d.y, d.z); dummy.rotation.set(t*d.rs, t*d.rs*0.7, d.ph); dummy.scale.setScalar(1); dummy.updateMatrix();
+              wFalling.setMatrixAt(i, dummy.matrix);
+            }
+            wFalling.instanceMatrix.needsUpdate = true;
+
+            const wp = wtStarGeo.attributes.position;
+            for (let i = 0; i < wtStarCount; i++) {
+              const d = wtStarData[i];
+              d.a += d.sp * dt * 0.35;
+              wp.setXYZ(i, Math.cos(d.a)*d.r, d.baseY + Math.sin(t*1.1 + d.ph)*0.7, Math.sin(d.a)*d.r);
+            }
+            wp.needsUpdate = true;
+          }
+        }
+
+        const starOpacity = Math.max(spaceBlend * 0.95, landVis * Math.max(currP,phaseCurrent==='night'?0.8:0) * 0.95);
+        stars.visible = starOpacity > 0.02;
+        starMat.opacity = starOpacity;
+        stars.rotation.y += dt * 0.005;
+
+        const moonOpacity = landVis * Math.max(currP,phaseCurrent==='night'?0.85:0);
+        moonGroup.visible = moonOpacity > 0.02;
+        moonMat.uniforms.uOpacity.value = moonOpacity;
+        moonHaloMat.opacity = moonOpacity * (0.2 + lunar.illum * 0.55);
+        distancePill.classList.toggle('show', spaceMode);
+
+        controls.update();
+        // Keep the Sakura Sun in the actual 3D world, not pinned to a fixed
+        // camera-space distance. Its azimuth follows the camera's orbit around
+        // the Sakura scene, while its world-space radius and size stay constant.
+        // Therefore it shifts naturally when the user rotates and appears
+        // smaller on zoom-out / larger on zoom-in through perspective.
+        const sunViewDirection = camera.position.clone().sub(controls.target);
+        sunViewDirection.y = 0;
+        if (sunViewDirection.lengthSq() < 0.0001) sunViewDirection.set(0, 0, 1);
+        sunViewDirection.normalize();
+        // Place the Sun well beyond the tree, in the direction opposite the
+        // camera's current azimuth. Its real 3D size therefore changes with
+        // perspective zoom and it moves naturally as the user rotates.
+        const sunSkyDirection = new THREE.Vector3(-sunViewDirection.x, 0.42, -sunViewDirection.z).normalize();
+        phaseSun.position.copy(sakuraFocusPoint).addScaledVector(sunSkyDirection, 225);
+        phaseSun.position.y = sakuraFocusPoint.y + 225 * sunSkyDirection.y;
+        phaseSun.visible = phaseCurrent !== 'night' && currP < 0.8 && spaceBlend < 0.8;
+        phaseSun.scale.setScalar(1);
+        phaseSun.updateMatrixWorld(true);
+        // Keep the Sakura Moon at its distant authored world-space position.
+        // The previous orbital override referenced undefined celestial variables
+        // and stopped the entire animation loop with a ReferenceError.
+        // In space, the Sun stays at the centre of Earth's orbital path.
+        spaceSunDisc.material.opacity = spaceBlend;
+        spaceSunGlow.material.opacity = 0.52 * spaceBlend;
+        // Illuminate Earth from the central Sun.
+        if (spaceBlend > 0.02) {
+          const spaceLightDir = spaceSun.position.clone().sub(earthGroup.position).normalize();
+          sunLight.position.copy(phasePosition).lerp(spaceLightDir.multiplyScalar(100), spaceBlend);
+        }
+        renderer.render(scene, camera);
+      }
+
+      function resizeScene() {
+        const width = Math.max(1, wrap.clientWidth || window.innerWidth);
+        const height = Math.max(1, wrap.clientHeight || window.innerHeight);
+        camera.aspect = width / height;
+        camera.updateProjectionMatrix();
+        renderer.setSize(width, height, false);
+      }
+      window.addEventListener('resize', resizeScene, { passive: true });
+      window.addEventListener('orientationchange', () => setTimeout(resizeScene, 120), { passive: true });
+      if (window.ResizeObserver) {
+        const sceneResizeObserver = new ResizeObserver(resizeScene);
+        sceneResizeObserver.observe(wrap);
+      }
+
+      animate();
+    } catch (err) {
+      showBanner('Runtime Error: ' + (err && err.message ? err.message : String(err)));
+    }
+  </script>
+<!-- New Year 2027 gift layer: all new styles, content and behavior are in this file. -->
+<style>
+#gift-launch{position:fixed;right:12px;bottom:145px;z-index:1000;border:1px solid #ffb9d3;background:#21101e;color:#ffe5ee;border-radius:24px;padding:10px 15px;font:600 13px system-ui;cursor:pointer;box-shadow:0 3px 20px #0008;touch-action:manipulation}
+#gift-panel{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:#080811c9;backdrop-filter:blur(9px);padding:14px;touch-action:pan-y;user-select:text;color:#f9eaf1;font:15px/1.55 system-ui,sans-serif}
+#gift-panel.open{display:flex}#gift-panel *{box-sizing:border-box}#gift-panel .gift-card{width:min(560px,100%);max-height:90dvh;overflow:auto;border:1px solid #b97d9a;border-radius:24px;background:linear-gradient(150deg,#26192c,#101521 65%,#21121e);padding:22px;box-shadow:0 18px 80px #0009;position:relative}
+#gift-panel h2{font:600 25px/1.2 Georgia,serif;color:#ffe1ed;margin:4px 32px 12px 0}#gift-panel p{margin:8px 0 14px}#gift-panel button{font:inherit;color:#ffe7f1;background:#382538;border:1px solid #91647b;border-radius:12px;padding:9px 12px;cursor:pointer;touch-action:manipulation}#gift-panel button:focus-visible,#gift-launch:focus-visible{outline:2px solid #fff;outline-offset:3px}#gift-panel .gift-close{position:absolute;right:14px;top:12px;padding:4px 12px;font-size:22px}#gift-panel .gift-nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}#gift-panel .gift-nav button[aria-current=true]{background:#79435e;border-color:#f7a9c9}#gift-panel .gift-muted{color:#c7b4c4;font-size:12px}#gift-panel textarea{width:100%;min-height:90px;border:1px solid #98748a;border-radius:10px;background:#100f19;color:#fff;padding:10px;font:inherit;resize:vertical}#gift-panel .gift-count{font-size:clamp(20px,6vw,32px);font-variant-numeric:tabular-nums;color:#ffd9a1;letter-spacing:.03em}#gift-panel .gift-memory{border-left:2px solid #e9a0bd;padding:3px 12px;margin:12px 0}#gift-panel .gift-memory strong{color:#ffd7e6}#gift-panel .gift-line{border:0;border-top:1px solid #76546a;margin:14px 0}#gift-fireworks{position:fixed;inset:0;z-index:9999;pointer-events:none;display:none;width:100%;height:100%}#gift-panel .gift-status{min-height:1.4em;color:#e9c9a2;font-size:13px}
+@media(max-width:500px){#gift-launch{bottom:125px}#gift-panel .gift-card{padding:17px}}
+@media(prefers-reduced-motion:reduce){#gift-fireworks{display:none!important}}
+</style>
+<button id="gift-launch" type="button" aria-label="Open New Year gift">✧ New Year Gift</button>
+<canvas id="gift-fireworks" aria-hidden="true"></canvas>
+<div id="gift-panel" role="dialog" aria-modal="true" aria-labelledby="gift-heading">
+ <div class="gift-card">
+  <button type="button" class="gift-close" id="gift-close" aria-label="Close gift">×</button>
+  <div class="gift-muted">TREE OF LIFE · NEW YEAR 2027</div>
+  <h2 id="gift-heading">A little universe for you</h2>
+  <nav class="gift-nav" aria-label="Gift sections" id="gift-nav"></nav>
+  <div id="gift-content"></div>
+ </div>
+</div>
+<script>
+(function(){
+'use strict';
+const $=id=>document.getElementById(id), panel=$('gift-panel'), content=$('gift-content'), nav=$('gift-nav');
+const target=Date.parse('2027-01-01T00:00:00+05:30');
+const tabs=[['home','Countdown'],['memories','Memories'],['letter','Letter'],['wish','Wish'],['surprise','Surprise']];
+let active='home', interval=null, lastFocus=null, unlocked=false;
+let remoteContent=window.treeOfLifeContent||[];window.addEventListener('tree-content-updated',e=>{remoteContent=e.detail||[];if(active==='memories'||active==='letter'||active==='surprise')show(active);});
+const defaultMemories=[['5 October 2025','Our first call — the beginning of a beautiful connection.'],['9 October 2025','The first “I love you.” A moment worth keeping forever.'],['2 October 2026','Our first anniversary — one beautiful year together.'],['New Year 2027','A new chapter, under the same moon.']];
+const pages={
+ home:()=>'<p>For you, from Anand. A new year, a shared sky, and another chapter of our story.</p><div class="gift-count" id="gift-count" aria-live="off"></div><p class="gift-muted">Midnight, 1 January 2027 · India time</p><button id="gift-celebrate" type="button">✧ Celebrate together</button><p class="gift-muted">You can preview the celebration anytime.</p>',
+ memories:()=>{const a=remoteContent.filter(x=>x.kind==='memory'||x.kind==='date');const rows=a.length?a:defaultMemories.map((m,i)=>({id:'d'+i,title:m[0],date:m[0],body:m[1]}));return '<p>Follow the lanterns through our story.</p>'+rows.map(m=>'<div class="gift-memory"><strong>✦ '+escapeText(m.date||m.title)+'</strong><p>'+escapeText(m.title&&m.date?m.title+' — '+(m.body||''):m.body||m.title)+'</p>'+(m.image?'<img src="'+escapeAttr(m.image)+'" alt="Memory photo" style="max-width:100%;border-radius:12px">':'')+'</div>').join('');},
+ letter:()=>{const a=remoteContent.filter(x=>x.kind==='letter');return a.length?a.map(x=>'<article class="gift-memory"><strong>'+escapeText(x.title)+'</strong><p>'+escapeText(x.body||'').replace(/\n/g,'<br>')+'</p></article>').join(''):'<p>My love,</p><p>As this new year begins, I hope it brings us more laughter, more late-night conversations and more moments that feel like home.</p><p>Even when distance separates us, we share the same moon. I hope we keep choosing kindness, patience and each other through every new chapter.</p><p>Here is to us, and to all the memories we have yet to make.</p><p><em>— Always yours, Anand</em></p>';},
+ wish:()=>'<p>Write a wish for our new year and release a lantern into the sky.</p><label for="gift-wish">Your private wish</label><textarea id="gift-wish" maxlength="500" placeholder="My wish for 2027…"></textarea><div class="gift-nav"><button id="gift-release" type="button">Release lantern</button><button id="gift-clear" type="button">Clear saved wish</button></div><div class="gift-status" id="gift-wish-status" role="status"></div><p class="gift-muted">Saved only in this browser when storage is available. Not sent to anyone.</p>',
+ places:()=>'<p>Explore the existing Tree of Life scene and its controls.</p><div class="gift-nav"><button data-scene="land-btn">Sakura Tree</button><button data-scene="transform-btn">World Tree</button><button data-scene="earth-btn">Earth</button><button data-scene="map-btn">Satellite map</button></div><p class="gift-muted">Use the moon and distance controls in the main scene to explore our shared sky.</p>',
+ surprise:()=>'<p>There is a little message waiting for you.</p><button id="gift-reveal" type="button">♥ Open the secret</button><div id="gift-secret" role="status"></div>'
+};
+function escapeText(v){return String(v||'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));}function escapeAttr(v){return escapeText(v);}
+function tick(){const el=$('gift-count');if(!el)return;const d=target-Date.now();if(d<=0){el.textContent='Happy New Year 2027!';return;}const s=Math.floor(d/1000);el.textContent=Math.floor(s/86400)+'d '+String(Math.floor(s/3600)%24).padStart(2,'0')+'h '+String(Math.floor(s/60)%60).padStart(2,'0')+'m '+String(s%60).padStart(2,'0')+'s';}
+function readWish(){try{return localStorage.getItem('treeOfLife2027Wish')||''}catch(e){return ''}}
+function show(tab){active=tab;nav.innerHTML=tabs.map(t=>'<button type="button" data-tab="'+t[0]+'" aria-current="'+(t[0]===tab)+'">'+t[1]+'</button>').join('');content.innerHTML=pages[tab]();
+ if(tab==='home'){tick();$('gift-celebrate').onclick=()=>{close();fireworks()};}
+ if(tab==='wish'){const w=$('gift-wish');w.value=readWish();$('gift-release').onclick=()=>{if(!w.value.trim()){$('gift-wish-status').textContent='Write a wish first.';return;}try{localStorage.setItem('treeOfLife2027Wish',w.value);$('gift-wish-status').textContent='Your wish is saved on this device. ✧';}catch(e){$('gift-wish-status').textContent='Your wish is released, but browser storage is unavailable.';}fireworks();};$('gift-clear').onclick=()=>{try{localStorage.removeItem('treeOfLife2027Wish')}catch(e){}w.value='';$('gift-wish-status').textContent='Wish cleared.';};}
+ if(tab==='places')content.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>{close();const target=document.getElementById(b.dataset.scene);if(target)target.click();});
+ if(tab==='surprise')$('gift-reveal').onclick=()=>{const a=remoteContent.filter(x=>x.kind==='surprise');const msg=a.length?a[Math.floor(Math.random()*a.length)].body:'Wherever we are, under the same moon, in every new year — I will keep choosing you.';$('gift-secret').textContent=msg||'A little reminder: you are loved.';fireworks();};
+}
+function open(){lastFocus=document.activeElement;panel.classList.add('open');show('home');$('gift-close').focus();interval=setInterval(tick,1000);}
+function close(){panel.classList.remove('open');clearInterval(interval);if(lastFocus)lastFocus.focus();}
+$('gift-launch').onclick=open;$('gift-close').onclick=close;panel.addEventListener('click',e=>{if(e.target===panel)close();const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab);});
+document.addEventListener('keydown',e=>{if(!panel.classList.contains('open'))return;if(e.key==='Escape')close();if(e.key==='Tab'){const els=[...panel.querySelectorAll('button,textarea')];const first=els[0],last=els[els.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
+let frame=0;
+function fireworks(){if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;const c=$('gift-fireworks'),ctx=c.getContext('2d');if(!ctx)return;cancelAnimationFrame(frame);c.width=innerWidth;c.height=innerHeight;c.style.display='block';const particles=[];for(let j=0;j<7;j++){const x=c.width*(.12+Math.random()*.76),y=c.height*(.12+Math.random()*.42);for(let i=0;i<55;i++){const a=Math.random()*Math.PI*2,v=1+Math.random()*3;particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:45+Math.random()*35,age:0,colour:['#ffb8d5','#ffd990','#b5f4e0','#f6d8ff'][Math.floor(Math.random()*4)]});}}
+function draw(){ctx.clearRect(0,0,c.width,c.height);let live=false;for(const p of particles){if(p.age++>p.life)continue;live=true;p.x+=p.vx;p.y+=p.vy;p.vy+=.025;p.vx*=.99;ctx.globalAlpha=Math.max(0,1-p.age/p.life);ctx.fillStyle=p.colour;ctx.beginPath();ctx.arc(p.x,p.y,2,0,Math.PI*2);ctx.fill();}ctx.globalAlpha=1;if(live)frame=requestAnimationFrame(draw);else{c.style.display='none';ctx.clearRect(0,0,c.width,c.height);}}draw();}
+// Celebrate once on the first visit after midnight, without requiring a reload at midnight.
+let celebrated=false;function midnight(){if(!celebrated&&Date.now()>=target&&Date.now()<target+86400000){celebrated=true;fireworks();}}
+setInterval(midnight,1000);midnight();
+})();
+</script>
+
+
+<!-- Eternal Island: responsive glass navigation -->
+<style>
+#island-dock{position:fixed;z-index:1001;bottom:max(12px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);width:min(96vw,1120px);display:flex;align-items:center;justify-content:space-around;gap:5px;padding:8px 12px;border:1px solid #c78fb680;border-radius:24px;background:linear-gradient(180deg,rgba(39,23,65,.92),rgba(12,15,43,.94));box-shadow:0 8px 32px #08051c80,inset 0 1px 1px #ffd9ef55,0 0 20px #b475d02b;backdrop-filter:blur(18px);touch-action:pan-x;user-select:none;color:#ffe9f5;font:500 13px Georgia,serif}
+#island-dock button{font:inherit;color:inherit;cursor:pointer;border:0;background:transparent;min-height:46px;display:flex;align-items:center;justify-content:center;gap:5px;flex-direction:column;padding:5px 9px;border-radius:14px;white-space:nowrap;touch-action:manipulation}
+#island-dock button:hover,#island-dock button:focus-visible{background:#f2b6e51c;outline:1px solid #f5b6dc}
+#island-dock .dock-icon{font:20px/1 system-ui;color:#ffd2e9;text-shadow:0 0 10px #f3a2d8}
+#island-dock #transform-btn{width:auto;min-width:150px;min-height:48px;padding:10px 16px;border:1px solid #ffc9e9;border-radius:999px;background:linear-gradient(120deg,#672b76,#a14382,#54256e);box-shadow:0 0 16px #e98acb88,inset 0 0 9px #f6b7e35c;color:#fff2d4;font:600 13px Georgia,serif;letter-spacing:.04em;text-transform:none}
+#island-dock #transform-btn:active{transform:scale(.97)}
+#island-dock .dock-divider{height:28px;width:1px;background:#cba5d14d;flex-shrink:0}
+#gift-launch{display:none!important}
+#island-dock .dock-item{flex-shrink:0}
+#island-dock[hidden]{display:none!important}
+body .hud .bottom{padding-bottom:80px}
+body .hud .bottom footer{display:none}
+@media(max-width:650px){
+  #island-dock{
+    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto auto;align-items:stretch;
+    justify-content:stretch;overflow:hidden;gap:2px;width:calc(100vw - 10px);max-width:none;
+    border-radius:16px;padding:5px 4px 7px;touch-action:manipulation;
+  }
+  #island-dock .dock-divider{display:none}
+  #island-dock button{
+    width:100%;min-width:0;min-height:40px;flex:none;gap:3px;padding:4px 1px;
+    font-size:clamp(7px,2.05vw,9px);line-height:1.05;white-space:normal;
+    overflow-wrap:anywhere;text-align:center;border-radius:10px;
+  }
+  #island-dock .dock-icon{font-size:15px;line-height:1}
+  #island-dock .dock-item:nth-of-type(-n+3){grid-row:1}
+  #island-dock .dock-item:nth-of-type(n+5){grid-row:1}
+  #island-dock #transform-btn{
+    grid-column:3 / span 2;grid-row:2;justify-self:center;width:100%;min-width:0;min-height:36px;padding:4px 8px;font-size:clamp(8px,2.1vw,10px);
+    line-height:1.12;letter-spacing:0;text-align:center;white-space:normal;
+  }
+  
+  body .hud .bottom{padding-bottom:72px}
+}
+@media(prefers-reduced-motion:reduce){#island-dock *{transition:none!important}}
+
+/* Refined translucent glass dock: lighter, quieter and more integrated with the scene. */
+#island-dock{
+  background:linear-gradient(145deg,rgba(28,24,43,.48),rgba(12,18,31,.40));
+  border:1px solid rgba(255,224,242,.24);
+  box-shadow:0 10px 34px rgba(0,0,0,.22),inset 0 1px 0 rgba(255,255,255,.16),0 0 22px rgba(213,150,207,.08);
+  -webkit-backdrop-filter:blur(24px) saturate(145%);
+  backdrop-filter:blur(24px) saturate(145%);
+  color:rgba(255,246,252,.94);
+}
+#island-dock button{background:rgba(255,255,255,.025);transition:background .25s ease,transform .25s ease,color .25s ease}
+#island-dock button:hover,#island-dock button:focus-visible{background:rgba(255,220,241,.12);outline:1px solid rgba(255,220,241,.28)}
+#island-dock .dock-icon{color:#ffe0f0;text-shadow:0 0 9px rgba(255,190,224,.48)}
+#island-dock #transform-btn{
+  background:linear-gradient(135deg,rgba(150,91,151,.68),rgba(104,68,128,.62));
+  border:1px solid rgba(255,226,245,.48);
+  box-shadow:0 3px 15px rgba(15,8,25,.18),inset 0 1px 0 rgba(255,255,255,.22);
+  color:#fff8fc;
+}
+#island-dock .dock-divider{background:rgba(255,230,246,.18)}
+@media(max-width:650px){
+  #island-dock{background:linear-gradient(145deg,rgba(29,25,44,.52),rgba(12,18,31,.46));border-color:rgba(255,224,242,.22);}
+}
+
+
+/* Final mobile glass dock: transparent icon controls, not opaque tiles. */
+#island-dock{
+  background:rgba(8,12,24,.16)!important;
+  border:1px solid rgba(235,220,255,.20)!important;
+  box-shadow:0 5px 24px rgba(0,0,0,.12),inset 0 1px 0 rgba(255,255,255,.12)!important;
+  -webkit-backdrop-filter:blur(10px) saturate(120%)!important;
+  backdrop-filter:blur(10px) saturate(120%)!important;
+}
+#island-dock button,
+#island-dock .dock-item{
+  background:transparent!important;
+  box-shadow:none!important;
+  border:0!important;
+  color:rgba(255,248,253,.88)!important;
+}
+#island-dock .dock-icon{
+  color:rgba(255,239,250,.78)!important;
+  opacity:.82;
+  text-shadow:0 0 5px rgba(255,205,235,.20)!important;
+  font-weight:400;
+}
+#island-dock button:hover,#island-dock button:focus-visible{
+  background:rgba(255,235,248,.07)!important;
+  outline:1px solid rgba(255,235,248,.18)!important;
+}
+#island-dock #transform-btn{
+  background:rgba(143,91,151,.22)!important;
+  border:1px solid rgba(255,230,248,.34)!important;
+  box-shadow:0 2px 12px rgba(0,0,0,.10),inset 0 1px 0 rgba(255,255,255,.12)!important;
+  color:rgba(255,249,253,.94)!important;
+}
+@media(max-width:650px){
+  #island-dock{
+    background:rgba(8,12,24,.12)!important;
+    border-color:rgba(235,220,255,.18)!important;
+    padding:5px 4px 7px;
+  }
+  #island-dock button{background:transparent!important;}
+  #island-dock .dock-icon{font-size:17px;opacity:.78;}
+  #island-dock #transform-btn{background:rgba(143,91,151,.18)!important;}
+}
+
+
+    /* Compact controls: keep complete labels visible on mobile */
+    #earth-btn, #land-btn {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      box-sizing: border-box !important;
+      width: max-content !important;
+      min-width: 0 !important;
+      max-width: none !important;
+      height: auto !important;
+      min-height: 23px !important;
+      padding: 4px 8px !important;
+      font-size: 8px !important;
+      line-height: 1.15 !important;
+      letter-spacing: 0.035em !important;
+      white-space: nowrap !important;
+    }
+    #admin-access-launch {
+      top: 50% !important;
+      right: max(8px, env(safe-area-inset-right)) !important;
+      left: auto !important;
+      transform: translateY(-50%) !important;
+      box-sizing: border-box !important;
+      width: max-content !important;
+      min-width: 0 !important;
+      max-width: calc(100vw - 16px) !important;
+      height: auto !important;
+      padding: 6px 9px !important;
+      font-size: 9px !important;
+      line-height: 1.2 !important;
+      letter-spacing: 0 !important;
+      white-space: nowrap !important;
+    }
+
+    /* Keep Earth and Vrindavan controls fixed in the top-right corner */
+    .cam-buttons {
+      position: fixed !important;
+      top: max(16px, env(safe-area-inset-top)) !important;
+      right: max(14px, env(safe-area-inset-right)) !important;
+      bottom: auto !important;
+      left: auto !important;
+      z-index: 25 !important;
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: flex-end !important;
+    }
+
+
+/* Final dock sizing: balanced buttons contained inside the glass message bar. */
+#island-dock{
+  box-sizing:border-box !important;
+  width:min(94vw,760px) !important;
+  max-width:calc(100vw - 16px) !important;
+  padding:7px 9px !important;
+  gap:5px !important;
+  display:grid !important;
+  grid-template-columns:repeat(6,minmax(0,1fr)) !important;
+  align-items:stretch !important;
+  justify-content:stretch !important;
+  overflow:hidden !important;
+}
+#island-dock button{
+  box-sizing:border-box !important;
+  min-width:0 !important;
+  width:100% !important;
+  min-height:48px !important;
+  padding:5px 3px !important;
+  gap:4px !important;
+  font-size:clamp(9px,1.7vw,11px) !important;
+  line-height:1.12 !important;
+  white-space:normal !important;
+  overflow-wrap:normal !important;
+  text-align:center !important;
+}
+#island-dock .dock-icon{font-size:17px !important;line-height:1 !important}
+#island-dock #transform-btn{
+  min-width:0 !important;
+  min-height:48px !important;
+  width:100% !important;
+  padding:5px 4px !important;
+  font-size:clamp(8px,1.55vw,10px) !important;
+  line-height:1.12 !important;
+  letter-spacing:0 !important;
+  white-space:normal !important;
+}
+@media(max-width:650px){
+  #island-dock{
+    left:50% !important;
+    bottom:max(8px,env(safe-area-inset-bottom)) !important;
+    width:calc(100vw - 16px) !important;
+    max-width:calc(100vw - 16px) !important;
+    grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+    grid-template-rows:repeat(2,minmax(44px,auto)) !important;
+    gap:3px !important;
+    padding:6px !important;
+    border-radius:16px !important;
+  }
+  #island-dock button{
+    min-height:44px !important;
+    padding:4px 2px !important;
+    font-size:clamp(9px,2.7vw,11px) !important;
+    line-height:1.1 !important;
+  }
+  #island-dock .dock-icon{font-size:16px !important}
+  #island-dock #transform-btn{
+    grid-column:auto !important;
+    grid-row:auto !important;
+    justify-self:stretch !important;
+    min-height:44px !important;
+    padding:4px 3px !important;
+    font-size:clamp(8px,2.35vw,10px) !important;
+  }
+}
+
+/* Center the Sakura/World Tree toggle in the middle of the dock's bottom row. */
+#island-dock{
+  grid-template-columns:repeat(3,minmax(0,1fr)) !important;
+  grid-template-rows:repeat(2,minmax(44px,auto)) !important;
+}
+#island-dock [data-dock="home"]{grid-column:1 !important;grid-row:2 !important;}
+#island-dock #transform-btn{grid-column:2 !important;grid-row:2 !important;justify-self:stretch !important;}
+#island-dock [data-dock="places"]{grid-column:3 !important;grid-row:2 !important;}
+</style>
+<nav id="island-dock" aria-label="Island controls">
+<button class="dock-item" data-dock="letter" aria-label="Open love letter"><span class="dock-icon">✉</span>Love Letter</button>
+<button class="dock-item" data-dock="wish"><span class="dock-icon">♧</span>Make a Wish</button>
+<button class="dock-item" data-dock="memories"><span class="dock-icon">♡</span>Memories</button>
+<button id="transform-btn-placeholder" type="button" aria-hidden="true" tabindex="-1">AWAKEN THE WORLD TREE</button>
+<button class="dock-item" data-dock="home"><span class="dock-icon">✧</span>New Year</button>
+<button class="dock-item" data-dock="places"><span class="dock-icon">⁙</span>More</button>
+</nav>
+<script>
+(function(){
+ const dock=document.getElementById('island-dock');
+ const original=document.querySelector('.bottom #transform-btn');
+ const placeholder=dock.querySelector('#transform-btn-placeholder');
+ if(original){placeholder.replaceWith(original);}
+ dock.querySelectorAll('[data-dock]').forEach(b=>b.addEventListener('click',()=>{
+  const id=b.dataset.dock;
+  const target=document.getElementById(id);
+  if(target){target.click();return;}
+  document.getElementById('gift-launch').click();
+  const tab=document.querySelector('#gift-nav [data-tab="'+id+'"]');
+  if(tab)tab.click();
+ }));
+})();
+</script>
+
+
+
+<script id="entry-gate-logic">
+(function(){
+ 'use strict';
+ // Paste your deployed Cloudflare Worker URL here after setup.
+ const API_BASE = 'https://tree-of-life-private-api.av679875.workers.dev';
+ const gate=document.getElementById('entry-gate');
+ const locationStep=document.getElementById('entry-location-step');
+ const loginStep=document.getElementById('entry-login-step');
+ const locationStatus=document.getElementById('entry-location-status');
+ const loginStatus=document.getElementById('entry-login-status');
+ const panel=document.getElementById('admin-access-panel');
+ let role='visitor', token='', items=[], kind='memory', editingId=null;
+ document.body.classList.add('entry-locked');
+ function showLogin(message){locationStep.hidden=true;loginStep.hidden=false;if(message)loginStatus.textContent=message;document.getElementById('entry-name').focus();}
+ function unlock(){gate.hidden=true;document.body.classList.remove('entry-locked');}
+ async function api(path,method='GET',body){
+   if(API_BASE.startsWith('PASTE_')) throw new Error('The secure content service is not connected yet. Complete the one-time setup first.');
+   const res=await fetch(API_BASE.replace(/\/$/,'')+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
+   const data=await res.json().catch(()=>({error:'Invalid server response'})); if(!res.ok)throw new Error(data.error||'Request failed');return data;
+ }
+ document.getElementById('entry-location-allow').addEventListener('click',function(){
+   locationStatus.textContent=''; if(!navigator.geolocation){showLogin('Location is unavailable. You can still sign in.');return;}
+   locationStatus.textContent='Waiting for your browser location permission…';
+   navigator.geolocation.getCurrentPosition(()=>showLogin('Location permission granted. Now sign in.'),err=>showLogin(err&&err.code===1?'Location permission was denied. You can still sign in.':'Location could not be checked. You can still sign in.'),{enableHighAccuracy:false,timeout:10000,maximumAge:60000});
+ });
+ document.getElementById('entry-location-skip').addEventListener('click',()=>showLogin('You chose to continue without sharing location.'));
+ document.getElementById('entry-login-form').addEventListener('submit',async function(e){
+   e.preventDefault();const btn=this.querySelector('button[type="submit"]');btn.disabled=true;loginStatus.textContent='Checking access…';
+   try{const data=await api('/api/login','POST',{name:document.getElementById('entry-name').value.trim(),password:document.getElementById('entry-password').value});token=data.token;role=data.role;sessionStorage.setItem('treeOfLifeToken',token);sessionStorage.setItem('treeOfLifeRole',role);unlock();
+     if(role==='admin'){document.getElementById('admin-access-launch').style.display='block';await loadContent();}
+     else {await loadContent();}
+   }catch(err){loginStatus.textContent=err.message==='Failed to fetch'?'Could not reach the secure login service. Check your connection.':err.message;}
+   finally{btn.disabled=false;}
+ });
+ async function loadContent(){try{const d=await api('/api/content');items=d.items||[];window.treeOfLifeContent=items;window.dispatchEvent(new CustomEvent('tree-content-updated',{detail:items}));renderItems();}catch(e){if(role==='admin')document.getElementById('content-status').textContent=e.message;}}
+ function renderItems(){const host=document.getElementById('content-items');if(!host)return;host.innerHTML='';const visible=items.filter(x=>x.published!==false);if(!visible.length){host.innerHTML='<p>No published items yet.</p>';return;}visible.forEach(x=>{const row=document.createElement('div');row.className='user-row';const info=document.createElement('div');info.style.gridColumn='1 / -1';info.textContent=(x.kind||'memory').toUpperCase()+' · '+x.title+(x.date?' · '+x.date:'');row.appendChild(info);if(role==='admin'){const edit=document.createElement('button');edit.textContent='Edit';edit.onclick=()=>{editingId=x.id;kind=x.kind;document.getElementById('content-title').value=x.title||'';document.getElementById('content-date').value=x.date||'';document.getElementById('content-body').value=x.body||'';document.getElementById('content-image').value=x.image||'';document.getElementById('content-status').textContent='Editing: '+x.title;};const del=document.createElement('button');del.textContent='Delete';del.onclick=()=>{items=items.filter(y=>y.id!==x.id);renderItems();};row.append(edit,del);}host.appendChild(row);});}
+ document.querySelectorAll('[data-kind]').forEach(b=>b.addEventListener('click',()=>{kind=b.dataset.kind;document.getElementById('content-status').textContent='New item type: '+kind;}));
+ document.getElementById('content-add').addEventListener('click',()=>{if(role!=='admin')return;const title=document.getElementById('content-title').value.trim();if(!title){document.getElementById('content-status').textContent='Please enter a title.';return;}const item={id:editingId||crypto.randomUUID(),kind,title,date:document.getElementById('content-date').value,body:document.getElementById('content-body').value,image:document.getElementById('content-image').value,published:true};if(editingId){items=items.map(x=>x.id===editingId?item:x);}else items.push(item);editingId=null;document.getElementById('content-title').value='';document.getElementById('content-date').value='';document.getElementById('content-body').value='';document.getElementById('content-image').value='';renderItems();document.getElementById('content-status').textContent='Item added to the draft list. Press Save & publish to sync it.';});
+ document.getElementById('content-save').addEventListener('click',async()=>{if(role!=='admin')return;const status=document.getElementById('content-status');status.textContent='Saving…';try{await api('/api/content','PUT',{items});status.textContent='Saved and published. Your changes are now available on both devices.';}catch(e){status.textContent='Could not save: '+e.message;}});
+ document.getElementById('admin-access-launch').addEventListener('click',()=>{if(role==='admin')panel.classList.add('open');});
+ document.getElementById('admin-close-panel').addEventListener('click',()=>panel.classList.remove('open'));
+ // If the same tab is refreshed, the session token can be reused until it expires.
+ try{token=sessionStorage.getItem('treeOfLifeToken')||'';role=sessionStorage.getItem('treeOfLifeRole')||'visitor';if(token){unlock();if(role==='admin'){document.getElementById('admin-access-launch').style.display='block';loadContent();}else loadContent();}}catch(e){}
+})();
+</script>
+
+</body>
+</html>
