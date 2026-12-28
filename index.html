@@ -253,6 +253,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
     <button id="map-btn" class="icon-btn" aria-label="Open real satellite map" title="Satellite Map">◎</button>
     <button id="phase-auto-btn" class="icon-btn phase-mode-btn" type="button" data-phase="auto" aria-label="Automatic world phase" title="Automatic World Phase" aria-pressed="true">⟳</button>
     <button id="phase-cycle-btn" class="icon-btn phase-mode-btn" type="button" aria-label="Manual world phase: tap through Morning, Afternoon, Night" title="Manual World Phase · tap Morning, Afternoon, Night">☼</button>
+    <button id="fireworks-btn" class="icon-btn" type="button" aria-label="Launch fireworks" title="Launch Fireworks">✺</button>
     <button id="hud-hide-btn" class="icon-btn" aria-label="Toggle photo mode" title="Photo Mode">◫</button>
   </div>
 
@@ -378,6 +379,39 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
 
       const wrap = document.getElementById('canvas-wrap');
       const scene = new THREE.Scene();
+      // Fireworks are real 3D particles in the world scene, not a screen overlay.
+      // Their depth lets the tree naturally occlude them, keeping bursts behind the canopy.
+      const fireworksLayer = new THREE.Group();
+      fireworksLayer.name = 'distant-fireworks';
+      scene.add(fireworksLayer);
+      const activeFireworkBursts = [];
+      const fireworkPalette = [0xffc0d9,0xffd88a,0xb8f5df,0xe8c6ff,0xffffff,0xffa77e];
+      function launchSceneFireworks() {
+        const forward = controls.target.clone().sub(camera.position).normalize();
+        const right = new THREE.Vector3().crossVectors(forward, camera.up).normalize();
+        const up = new THREE.Vector3().crossVectors(right, forward).normalize();
+        const viewDistance = camera.position.distanceTo(controls.target);
+        for (let burstIndex=0; burstIndex<3; burstIndex++) {
+          const origin = camera.position.clone().addScaledVector(forward, viewDistance + 260 + Math.random()*90)
+            .addScaledVector(right, (Math.random()-.5)*viewDistance*.72)
+            .addScaledVector(up, (Math.random()-.12)*viewDistance*.34);
+          const count = 105 + Math.floor(Math.random()*45);
+          const positions = new Float32Array(count*3);
+          const velocities = [];
+          for(let i=0;i<count;i++){
+            positions[i*3]=origin.x; positions[i*3+1]=origin.y; positions[i*3+2]=origin.z;
+            const a=Math.random()*Math.PI*2, z=Math.random()*2-1, r=Math.sqrt(1-z*z), speed=13+Math.random()*25;
+            velocities.push(new THREE.Vector3(Math.cos(a)*r*speed,z*speed,Math.sin(a)*r*speed));
+          }
+          const geometry=new THREE.BufferGeometry();
+          geometry.setAttribute('position',new THREE.BufferAttribute(positions,3));
+          const material=new THREE.PointsMaterial({color:fireworkPalette[Math.floor(Math.random()*fireworkPalette.length)],size:isMobile?5.2:6.5,transparent:true,opacity:1,depthTest:true,depthWrite:false,blending:THREE.AdditiveBlending,sizeAttenuation:true});
+          const points=new THREE.Points(geometry,material); points.frustumCulled=false; fireworksLayer.add(points);
+          activeFireworkBursts.push({points,velocities,age:0,life:2.8});
+        }
+      }
+      window.triggerTreeOfLifeFireworks = launchSceneFireworks;
+      document.getElementById('fireworks-btn').addEventListener('click', launchSceneFireworks);
 
       const bgSpace = new THREE.Color('#040711');
       const bgSakuraDay = new THREE.Color('#86b9df');
@@ -1273,6 +1307,16 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       function animate() {
         requestAnimationFrame(animate);
         const dt = Math.min(clock.getDelta(), 0.05), t = clock.getElapsedTime();
+        for(let bi=activeFireworkBursts.length-1;bi>=0;bi--){
+          const burst=activeFireworkBursts[bi]; burst.age+=dt;
+          const attr=burst.points.geometry.attributes.position;
+          for(let i=0;i<burst.velocities.length;i++){
+            const v=burst.velocities[i]; attr.array[i*3]+=v.x*dt; attr.array[i*3+1]+=v.y*dt; attr.array[i*3+2]+=v.z*dt;
+            v.multiplyScalar(Math.pow(.985,dt*60)); v.y-=9.8*dt;
+          }
+          attr.needsUpdate=true; burst.points.material.opacity=Math.max(0,1-burst.age/burst.life);
+          if(burst.age>=burst.life){fireworksLayer.remove(burst.points);burst.points.geometry.dispose();burst.points.material.dispose();activeFireworkBursts.splice(bi,1);}
+        }
 
         // Switch between two authored camera anchors. Do not interpolate the
         // camera target across interstellar coordinates: that is what caused
@@ -1547,7 +1591,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
 #gift-launch{position:fixed;right:12px;bottom:145px;z-index:1000;border:1px solid #ffb9d3;background:#21101e;color:#ffe5ee;border-radius:24px;padding:10px 15px;font:600 13px system-ui;cursor:pointer;box-shadow:0 3px 20px #0008;touch-action:manipulation}
 #gift-panel{position:fixed;inset:0;z-index:10000;display:none;align-items:center;justify-content:center;background:#080811c9;backdrop-filter:blur(9px);padding:14px;touch-action:pan-y;user-select:text;color:#f9eaf1;font:15px/1.55 system-ui,sans-serif}
 #gift-panel.open{display:flex}#gift-panel *{box-sizing:border-box}#gift-panel .gift-card{width:min(560px,100%);max-height:90dvh;overflow:auto;border:1px solid #b97d9a;border-radius:24px;background:linear-gradient(150deg,#26192c,#101521 65%,#21121e);padding:22px;box-shadow:0 18px 80px #0009;position:relative}
-#gift-panel h2{font:600 25px/1.2 Georgia,serif;color:#ffe1ed;margin:4px 32px 12px 0}#gift-panel p{margin:8px 0 14px}#gift-panel button{font:inherit;color:#ffe7f1;background:#382538;border:1px solid #91647b;border-radius:12px;padding:9px 12px;cursor:pointer;touch-action:manipulation}#gift-panel button:focus-visible,#gift-launch:focus-visible{outline:2px solid #fff;outline-offset:3px}#gift-panel .gift-close{position:absolute;right:14px;top:12px;padding:4px 12px;font-size:22px}#gift-panel .gift-nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}#gift-panel .gift-nav button[aria-current=true]{background:#79435e;border-color:#f7a9c9}#gift-panel .gift-muted{color:#c7b4c4;font-size:12px}#gift-panel textarea{width:100%;min-height:90px;border:1px solid #98748a;border-radius:10px;background:#100f19;color:#fff;padding:10px;font:inherit;resize:vertical}#gift-panel .gift-count{font-size:clamp(20px,6vw,32px);font-variant-numeric:tabular-nums;color:#ffd9a1;letter-spacing:.03em}#gift-panel .gift-memory{border-left:2px solid #e9a0bd;padding:3px 12px;margin:12px 0}#gift-panel .gift-memory strong{color:#ffd7e6}#gift-panel .gift-line{border:0;border-top:1px solid #76546a;margin:14px 0}#gift-fireworks{position:fixed;inset:0;z-index:9999;pointer-events:none;display:none;width:100%;height:100%}#gift-panel .gift-status{min-height:1.4em;color:#e9c9a2;font-size:13px}
+#gift-panel h2{font:600 25px/1.2 Georgia,serif;color:#ffe1ed;margin:4px 32px 12px 0}#gift-panel p{margin:8px 0 14px}#gift-panel button{font:inherit;color:#ffe7f1;background:#382538;border:1px solid #91647b;border-radius:12px;padding:9px 12px;cursor:pointer;touch-action:manipulation}#gift-panel button:focus-visible,#gift-launch:focus-visible{outline:2px solid #fff;outline-offset:3px}#gift-panel .gift-close{position:absolute;right:14px;top:12px;padding:4px 12px;font-size:22px}#gift-panel .gift-nav{display:flex;gap:7px;flex-wrap:wrap;margin:12px 0}#gift-panel .gift-nav button[aria-current=true]{background:#79435e;border-color:#f7a9c9}#gift-panel .gift-muted{color:#c7b4c4;font-size:12px}#gift-panel textarea{width:100%;min-height:90px;border:1px solid #98748a;border-radius:10px;background:#100f19;color:#fff;padding:10px;font:inherit;resize:vertical}#gift-panel .gift-count{font-size:clamp(20px,6vw,32px);font-variant-numeric:tabular-nums;color:#ffd9a1;letter-spacing:.03em}#gift-panel .gift-memory{border-left:2px solid #e9a0bd;padding:3px 12px;margin:12px 0}#gift-panel .gift-memory strong{color:#ffd7e6}#gift-panel .gift-line{border:0;border-top:1px solid #76546a;margin:14px 0}#gift-fireworks{display:none!important}#gift-panel .gift-status{min-height:1.4em;color:#e9c9a2;font-size:13px}
 #ny27-eve{position:fixed;inset:0;z-index:10005;display:none;align-items:center;justify-content:center;padding:22px;background:radial-gradient(ellipse at 50% 65%,#3b2148ee,#090813f5 72%);color:#fff1d1;text-align:center;font-family:Georgia,serif;overflow:hidden}
 #ny27-eve.show{display:flex}
 #ny27-eve .ny27-card{position:relative;z-index:2;width:min(560px,94vw);padding:30px 20px;border:1px solid #e8bd78aa;border-radius:28px;background:linear-gradient(155deg,#2b1b35eF,#111321f2);box-shadow:0 0 55px #e9a94b35,inset 0 0 28px #e8bd7815}
@@ -1665,40 +1709,11 @@ function open(){lastFocus=document.activeElement;panel.classList.add('open');sho
 function close(){panel.classList.remove('open');clearInterval(interval);if(lastFocus)lastFocus.focus();}
 $('gift-launch').onclick=open;$('gift-close').onclick=close;panel.addEventListener('click',e=>{if(e.target===panel)close();const b=e.target.closest('[data-tab]');if(b)show(b.dataset.tab);});
 document.addEventListener('keydown',e=>{if(!panel.classList.contains('open'))return;if(e.key==='Escape')close();if(e.key==='Tab'){const els=[...panel.querySelectorAll('button,textarea')];const first=els[0],last=els[els.length-1];if(e.shiftKey&&document.activeElement===first){e.preventDefault();last.focus();}else if(!e.shiftKey&&document.activeElement===last){e.preventDefault();first.focus();}}});
-let frame=0, fireworkTimer=null;
 function fireworks(){
  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
- const c=$('gift-fireworks'),ctx=c.getContext('2d');if(!ctx)return;
- cancelAnimationFrame(frame);if(fireworkTimer)clearTimeout(fireworkTimer);
- c.width=innerWidth;c.height=innerHeight;c.style.display='block';
- const particles=[];
- const colours=['#ffb8d5','#ffd990','#b5f4e0','#f6d8ff','#ffffff','#ff9f70'];
- function burst(){
-   const x=c.width*(.10+Math.random()*.80),y=c.height*(.10+Math.random()*.43);
-   const count=48+Math.floor(Math.random()*24);
-   for(let i=0;i<count;i++){
-     const a=Math.random()*Math.PI*2,v=1.1+Math.random()*3.2;
-     particles.push({x,y,vx:Math.cos(a)*v,vy:Math.sin(a)*v,life:55+Math.random()*35,age:0,colour:colours[Math.floor(Math.random()*colours.length)],size:1.4+Math.random()*1.5});
-   }
- }
- // Three waves create a celebratory welcome without running continuously.
- burst();burst();
- let waves=0;
- fireworkTimer=setInterval(()=>{if(waves++<4){burst();if(Math.random()>.35)burst();}else{clearInterval(fireworkTimer);fireworkTimer=null;}},720);
- function draw(){
-   ctx.clearRect(0,0,c.width,c.height);let live=false;
-   for(const p of particles){
-     if(p.age++>p.life)continue;
-     live=true;p.x+=p.vx;p.y+=p.vy;p.vy+=.018;p.vx*=.992;
-     ctx.globalAlpha=Math.max(0,1-p.age/p.life);
-     ctx.fillStyle=p.colour;ctx.beginPath();ctx.arc(p.x,p.y,p.size,0,Math.PI*2);ctx.fill();
-   }
-   ctx.globalAlpha=1;
-   if(live||fireworkTimer)frame=requestAnimationFrame(draw);
-   else{c.style.display='none';ctx.clearRect(0,0,c.width,c.height);}
- }
- draw();
+ if(typeof window.triggerTreeOfLifeFireworks==='function')window.triggerTreeOfLifeFireworks();
 }
+
 window.treeOfLifeWelcomeCelebration=()=>setTimeout(()=>{if(document.visibilityState==='visible')fireworks();},9000);
 
 // New Year's Eve: a live final-minute countdown, then a golden-lantern sky
