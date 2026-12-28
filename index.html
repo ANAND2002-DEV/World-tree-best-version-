@@ -976,6 +976,8 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       let isWorld = false, targetP = 0, currP = 0;
       let worldAnimTime = 0;
       let spaceMode = false, spaceBlend = 0, camGoalDist = null;
+      // Auto-frame the Sakura during its opening growth only; user camera input takes priority.
+      let sakuraAutoFrame = true;
       let followEarthCamera = false;
       const lastEarthFollowPosition = new THREE.Vector3();
       const sakuraFocusPoint = new THREE.Vector3(0, 42, 0);
@@ -1007,7 +1009,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
 
       btn.addEventListener('click', () => {
         isWorld = !isWorld; targetP = isWorld ? 1 : 0;
-        if (isWorld) worldAnimTime = 0; else sakuraAnimTime = 0;
+        if (isWorld) worldAnimTime = 0; else { sakuraAnimTime = 0; sakuraAutoFrame = true; }
         document.body.classList.toggle('world-mode', isWorld);
         title.textContent = isWorld ? 'WORLD TREE' : 'SAKURA TREE';
         btn.textContent = isWorld ? 'RETURN TO SAKURA TREE' : 'AWAKEN THE WORLD TREE';
@@ -1166,7 +1168,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         if (mapModal.classList.contains('open') && leafletMap) { leafletMap.fitBounds([vCoords, kCoords], { padding: [36, 36] }); return; }
         camGoalDist = spaceMode ? earthCamDist : landCamDist;
       });
-      controls.addEventListener('start', () => { camGoalDist = null; });
+      controls.addEventListener('start', () => { camGoalDist = null; sakuraAutoFrame = false; });
 
       // One sun for the entire Sakura landscape; the world-tree transformation remains independent.
       const phaseSun = new THREE.Group();
@@ -1390,6 +1392,16 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
             const sakuraOpacity = sVis * landVis;
             sakuraAnimTime = Math.min(16, sakuraAnimTime + dt);
             const sakuraGrow = sakuraSmooth(.02,3.2,sakuraAnimTime);
+            // As the giant Sakura expands, smoothly pull the camera back to preserve
+            // the full canopy and roots in frame. Stop once growth finishes or the
+            // user touches the camera, so manual zoom/orbit is never overridden.
+            if (sakuraAutoFrame && !isWorld && !spaceMode && sakuraAnimTime < 8.2) {
+              const viewDir = camera.position.clone().sub(controls.target).normalize();
+              const growthFrame = sakuraSmooth(0.15, 7.8, sakuraAnimTime);
+              const desiredDistance = landCamDist * (1.0 + 0.72 * growthFrame);
+              const desiredPosition = controls.target.clone().addScaledVector(viewDir, desiredDistance);
+              camera.position.lerp(desiredPosition, 0.035);
+            }
             const sakuraWood = sakuraSmooth(.35,4.8,sakuraAnimTime);
             const sakuraBloom = sakuraSmooth(2.8,7.4,sakuraAnimTime);
             sakuraModel.scale.set(sakuraBaseScale * 1.08 * (0.035 + 0.965 * sakuraGrow), sakuraBaseScale * 1.12 * (0.035 + 0.965 * sakuraGrow), sakuraBaseScale * 1.08 * (0.035 + 0.965 * sakuraGrow));
