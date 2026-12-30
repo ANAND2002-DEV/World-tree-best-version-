@@ -675,6 +675,8 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         side: THREE.DoubleSide, transparent: false, opacity: 1, depthWrite: true
       });
       const landGroundMesh = new THREE.Mesh(landGeo, landMat);
+      // The meadow is much larger than the initial camera view. Disable frustum
+      // culling so it cannot vanish when the camera tilts or orbits overhead.
       landGroundMesh.frustumCulled = false;
       landGroup.add(landGroundMesh);
 
@@ -690,9 +692,6 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         side: THREE.DoubleSide, transparent: true, opacity: 0.96
       });
       const blades = new THREE.InstancedMesh(bladeGeo, bladeMat, bladeCount);
-      // Large instanced meadow bounds are not reliably inferred by Three.js; keep it
-      // drawable when the camera looks down from steep overhead angles.
-      blades.frustumCulled = false;
       const dummy = new THREE.Object3D();
       const grassColors = ['#62a94b','#78b957','#8ac66a','#4b963f','#a0cb72','#579f45'];
       for (let i = 0; i < bladeCount; i++) {
@@ -710,6 +709,9 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       }
       blades.instanceMatrix.needsUpdate = true;
       if (blades.instanceColor) blades.instanceColor.needsUpdate = true;
+      // The instances cover a broad meadow; keep them rendered from every
+      // permitted camera angle instead of relying on a stale instance bound.
+      blades.frustumCulled = false;
       landGroup.add(blades);
 
       function branchGeo(pts, r0, r1, segs = 7) {
@@ -924,7 +926,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       const sakuraPetalTex=(()=>{const c=document.createElement('canvas');c.width=32;c.height=48;const x=c.getContext('2d'),g=x.createLinearGradient(0,48,0,0);g.addColorStop(0,'#f5b4cc');g.addColorStop(1,'#fff5fa');x.fillStyle=g;x.beginPath();x.moveTo(16,46);x.bezierCurveTo(-4,30,2,4,12,2);x.lineTo(16,7);x.lineTo(20,2);x.bezierCurveTo(30,4,36,30,16,46);x.fill();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
       const sakuraPetalCount = isMobile ? 520 : 820, sakuraPetalGeo = new THREE.PlaneGeometry(0.13, 0.19);
       const sakuraPetalMat=new THREE.MeshBasicMaterial({map:sakuraPetalTex,transparent:true,side:THREE.DoubleSide,depthWrite:false,color:0xffffff,opacity:1});
-      const sakuraFalling=new THREE.InstancedMesh(sakuraPetalGeo,sakuraPetalMat,sakuraPetalCount);sakuraFalling.frustumCulled=false;sakuraModel.add(sakuraFalling); sakuraFalling.frustumCulled = false;
+      const sakuraFalling=new THREE.InstancedMesh(sakuraPetalGeo,sakuraPetalMat,sakuraPetalCount);sakuraFalling.frustumCulled=false;sakuraModel.add(sakuraFalling);
       const sakuraPetalData=[];
       for(let i=0;i<sakuraPetalCount;i++){const b=sakuraBlossoms[(sakuraRand()*sakuraBlossoms.length)|0];const c=sakuraPinks[(sakuraRand()*sakuraPinks.length)|0];sakuraFalling.setColorAt(i,c);sakuraPetalData.push({x:b[0],y:b[1],z:b[2],age:sakuraRand()*1.1,speed:0.62+sakuraRand()*0.42,drift:0.62+sakuraRand()*.55,phase:sakuraRand()*6.28,rx:sakuraRand()*3,ry:sakuraRand()*3,scale:.82+sakuraRand()*.52});}
       // A broad carpet of fallen Sakura petals sits directly on the meadow.
@@ -1695,16 +1697,19 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         const skyUp = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1).normalize();
         const skyAnchor = camera.position.clone();
         const skyDistance = Math.max(1180, camera.position.distanceTo(controls.target) + 680);
-        // Use the camera's current orientation every frame, but keep celestial
-        // objects offset above the view centre so they orbit with camera movement.
-        const skySide = 0.30 * skyDistance;
-        const skyHeight = 0.24 * skyDistance;
+        // Derive the sky offsets from the camera's actual field of view and
+        // aspect ratio. Fixed world-unit offsets pushed the Sun/Moon outside
+        // narrow phone screens, making them appear to vanish during an orbit.
+        const skyHalfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * skyDistance;
+        const skyHalfWidth = skyHalfHeight * camera.aspect;
+        const skySide = skyHalfWidth * 0.62;
+        const skyHeight = skyHalfHeight * 0.58;
         phaseSun.position.copy(skyAnchor).addScaledVector(skyForward, skyDistance).addScaledVector(skyRight, skySide).addScaledVector(skyUp, skyHeight);
-        phaseSun.visible = phaseCurrent !== 'night' && spaceBlend < 0.8 && landVis > 0.02;
+        phaseSun.visible = phaseCurrent !== 'night' && spaceBlend < 0.8;
         phaseSun.scale.setScalar(1);
         phaseSun.updateMatrixWorld(true);
         stars.quaternion.copy(camera.quaternion);
-        moonMesh.position.copy(skyAnchor).addScaledVector(skyForward, skyDistance - 60).addScaledVector(skyRight, -skySide).addScaledVector(skyUp, skyHeight);
+        moonMesh.position.copy(skyAnchor).addScaledVector(skyForward, skyDistance).addScaledVector(skyRight, -skySide).addScaledVector(skyUp, skyHeight);
         moonHalo.position.copy(moonMesh.position);
         moonLight.position.copy(moonMesh.position);
         // In World Tree mode, keep the same shared sky: daytime Sun, or
@@ -2227,6 +2232,95 @@ body .hud .bottom footer{display:none}
  // Keep the signed seven-day session across browser restarts on this device.
  // If the Worker rejects an expired token, clear it and ask the user to sign in again.
  try{token=localStorage.getItem('treeOfLifeToken')||'';role=localStorage.getItem('treeOfLifeRole')||'visitor';if(token){unlock();if(role==='admin')document.getElementById('admin-access-launch').style.display='block';loadContent();}}catch(e){}
+})();
+</script>
+
+
+<!-- Shared location feature: opt-in, authenticated, and independently stoppable. -->
+<style id="tree-location-feature-style">
+#tree-location-launch{position:fixed;right:12px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:10020;border:1px solid #d9a8d2;background:linear-gradient(145deg,#39234d,#17152f);color:#fff0fa;border-radius:24px;padding:10px 14px;font:600 12px system-ui;box-shadow:0 5px 22px #0008;touch-action:manipulation}
+#tree-location-panel{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:18px;background:#050513b8;backdrop-filter:blur(8px)}
+#tree-location-panel.open{display:flex}
+#tree-location-card{width:min(100%,420px);max-height:82vh;overflow:auto;border:1px solid #d9a8d277;border-radius:20px;padding:18px;background:linear-gradient(155deg,#211932,#10152d);color:#fff0fa;box-shadow:0 20px 60px #0009;font:14px/1.5 system-ui}
+#tree-location-card h2{font:600 20px Georgia,serif;margin:0 40px 12px 0;color:#ffe0f1}
+#tree-location-close{float:right;border:0;background:#ffffff18;color:white;border-radius:50%;width:34px;height:34px;font-size:20px}
+.tree-loc-person{padding:12px;margin:10px 0;border:1px solid #ffffff20;border-radius:13px;background:#ffffff09}
+.tree-loc-person strong{display:block;color:#ffd9ee;margin-bottom:4px}
+.tree-loc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
+.tree-loc-actions button,.tree-loc-map{border:1px solid #d9a8d288;border-radius:20px;padding:9px 12px;background:#ffffff12;color:#fff0fa;font:600 12px system-ui;text-decoration:none}
+#tree-location-status{color:#d9c8e5;min-height:22px;font-size:12px}
+@media(max-width:500px){#tree-location-launch{right:9px;bottom:calc(115px + env(safe-area-inset-bottom));padding:9px 11px;font-size:11px}}
+</style>
+<button id="tree-location-launch" type="button">⌖ Our Location</button>
+<div id="tree-location-panel" role="dialog" aria-modal="true" aria-labelledby="tree-location-title">
+ <section id="tree-location-card">
+  <button id="tree-location-close" type="button" aria-label="Close">×</button>
+  <h2 id="tree-location-title">Our Shared Location</h2>
+  <p>Share only when you choose. Your location is visible to the other signed-in account while sharing is active.</p>
+  <div class="tree-loc-person"><strong>His Location · Anand</strong><div id="tree-location-anand">Not currently sharing.</div><a id="tree-location-anand-map" class="tree-loc-map" hidden target="_blank" rel="noopener">Open map</a></div>
+  <div class="tree-loc-person"><strong>Her Location · Sneha</strong><div id="tree-location-sneha">Not currently sharing.</div><a id="tree-location-sneha-map" class="tree-loc-map" hidden target="_blank" rel="noopener">Open map</a></div>
+  <div class="tree-loc-actions"><button id="tree-location-start" type="button">Start sharing my location</button><button id="tree-location-stop" type="button">Stop sharing my location</button><button id="tree-location-refresh" type="button">Refresh</button></div>
+  <p id="tree-location-status" aria-live="polite">Location sharing is off until you start it.</p>
+ </section>
+</div>
+<script id="tree-location-feature">
+(function(){
+ 'use strict';
+ const API='https://tree-of-life-private-api.av679875.workers.dev';
+ const launch=document.getElementById('tree-location-launch');
+ const panel=document.getElementById('tree-location-panel');
+ const status=document.getElementById('tree-location-status');
+ const start=document.getElementById('tree-location-start');
+ const stop=document.getElementById('tree-location-stop');
+ let watchId=null, pollId=null, sending=false;
+ const token=()=>{try{return localStorage.getItem('treeOfLifeToken')||''}catch(e){return ''}};
+ const role=()=>{try{return localStorage.getItem('treeOfLifeRole')||''}catch(e){return ''}};
+ async function request(path,method='GET',body){
+  const t=token(); if(!t) throw new Error('Please sign in first.');
+  const response=await fetch(API+path,{method,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
+  const data=await response.json().catch(()=>({error:'Invalid server response.'}));
+  if(!response.ok) throw new Error(data.error||('Request failed ('+response.status+').'));
+  return data;
+ }
+ function showPerson(which,data){
+  const text=document.getElementById('tree-location-'+which);
+  const map=document.getElementById('tree-location-'+which+'-map');
+  if(!data){text.textContent='Not currently sharing (or the last update has expired).';map.hidden=true;return;}
+  const age=Math.max(0,Math.floor((Date.now()-Number(data.updatedAt||Date.now()))/1000));
+  text.textContent='Updated '+age+' seconds ago · Accuracy ±'+Math.round(Number(data.accuracy||0))+' m';
+  map.href='https://www.google.com/maps?q='+encodeURIComponent(data.latitude+','+data.longitude);
+  map.hidden=false;
+ }
+ async function refresh(){
+  try{const d=await request('/api/location');const locations=d.locations||{};showPerson('anand',locations.anand);showPerson('sneha',locations.sneha);}
+  catch(e){status.textContent=e.message;}
+ }
+ function beginPolling(){if(pollId)clearInterval(pollId);pollId=setInterval(refresh,15000);}
+ function stopWatch(){if(watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null;}
+ async function publish(position){
+  if(sending)return;sending=true;
+  try{await request('/api/location','POST',{latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy});status.textContent='Your location is being shared. Keep this website open for updates.';await refresh();}
+  catch(e){status.textContent=e.message;stopWatch();}
+  finally{sending=false;}
+ }
+ launch.addEventListener('click',()=>{panel.classList.add('open');refresh();beginPolling();});
+ document.getElementById('tree-location-close').addEventListener('click',()=>panel.classList.remove('open'));
+ panel.addEventListener('click',e=>{if(e.target===panel)panel.classList.remove('open')});
+ document.getElementById('tree-location-refresh').addEventListener('click',refresh);
+ start.addEventListener('click',()=>{
+  if(!token()){status.textContent='Please sign in before sharing your location.';return;}
+  if(!navigator.geolocation){status.textContent='This browser does not support location sharing.';return;}
+  if(!window.isSecureContext){status.textContent='Location sharing requires the secure HTTPS website.';return;}
+  status.textContent='Requesting location permission…';
+  watchId=navigator.geolocation.watchPosition(publish,e=>{status.textContent=e.code===1?'Location permission denied. Allow it in your browser settings.':e.code===2?'Your location is unavailable.':'Location request timed out. Try again.';},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+ });
+ stop.addEventListener('click',async()=>{
+  stopWatch();
+  try{await request('/api/location','DELETE');status.textContent='You stopped sharing your location.';await refresh();}
+  catch(e){status.textContent=e.message;}
+ });
+ document.addEventListener('visibilitychange',()=>{if(!document.hidden&&panel.classList.contains('open'))refresh()});
+ window.addEventListener('beforeunload',stopWatch);
 })();
 </script>
 
