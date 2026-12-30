@@ -681,24 +681,25 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       // immediately around the trunk so the tree remains readable.
       // Dense meadow coverage: concentrate most blades within the area visible
       // around the tree, with a smaller outer band so overhead views stay grassy.
-      const bladeCount = isMobile ? 42000 : 68000;
-      const bladeGeo = new THREE.ConeGeometry(0.032, 1.18, 4);
-      bladeGeo.translate(0, 1.375, 0);
+      const bladeCount = isMobile ? 12000 : 22000;
+      const bladeGeo = new THREE.ConeGeometry(0.14, 1.85, 3);
+      bladeGeo.translate(0, 0.925, 0);
       const bladeMat = new THREE.MeshStandardMaterial({
-        color: '#6eaa55', roughness: 0.94, transparent: true, opacity: 0.92
+        color: '#ffffff', roughness: 0.90, metalness: 0.0,
+        side: THREE.DoubleSide, transparent: true, opacity: 0.96
       });
       const blades = new THREE.InstancedMesh(bladeGeo, bladeMat, bladeCount);
       const dummy = new THREE.Object3D();
-      const grassColors = ['#4d963f','#68a94b','#7bb957','#397f37','#91bd62'];
+      const grassColors = ['#4d963f','#68a94b','#7bb957','#3f8a3c','#91bd62','#5da144'];
       for (let i = 0; i < bladeCount; i++) {
         const a = gR() * Math.PI * 2;
-        // 88% of blades fill the nearby meadow; the rest extend the field outward.
-        const r = gR() < 0.88 ? 18 + Math.sqrt(gR()) * 780 : 780 + Math.sqrt(gR()) * 1420;
+        // 86% of blades fill the nearby meadow; the rest extend the field outward.
+        const r = gR() < 0.86 ? 16 + Math.sqrt(gR()) * 680 : 680 + Math.sqrt(gR()) * 1420;
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        dummy.position.set(x, 0.035, z);
-        dummy.rotation.set((gR() - 0.5) * 0.30, gR() * Math.PI * 2, (gR() - 0.5) * 0.30);
-        const bladeH = 0.72 + gR() * 0.62;
-        dummy.scale.set(0.78 + gR() * 0.38, bladeH, 0.78 + gR() * 0.38);
+        dummy.position.set(x, 0.0, z);
+        dummy.rotation.set((gR() - 0.5) * 0.28, gR() * Math.PI * 2, (gR() - 0.5) * 0.28);
+        const bladeH = 0.65 + gR() * 0.78;
+        dummy.scale.set(0.72 + gR() * 0.45, bladeH, 0.72 + gR() * 0.45);
         dummy.updateMatrix();
         blades.setMatrixAt(i, dummy.matrix);
         if (blades.setColorAt) blades.setColorAt(i, new THREE.Color(grassColors[(gR() * grassColors.length) | 0]));
@@ -917,7 +918,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       sakuraModel.add(sakuraBlossomsMesh);
 
       const sakuraPetalTex=(()=>{const c=document.createElement('canvas');c.width=32;c.height=48;const x=c.getContext('2d'),g=x.createLinearGradient(0,48,0,0);g.addColorStop(0,'#f5b4cc');g.addColorStop(1,'#fff5fa');x.fillStyle=g;x.beginPath();x.moveTo(16,46);x.bezierCurveTo(-4,30,2,4,12,2);x.lineTo(16,7);x.lineTo(20,2);x.bezierCurveTo(30,4,36,30,16,46);x.fill();const t=new THREE.CanvasTexture(c);t.colorSpace=THREE.SRGBColorSpace;return t;})();
-      const sakuraPetalCount = isMobile ? 520 : 850, sakuraPetalGeo = new THREE.PlaneGeometry(0.30, 0.44);
+      const sakuraPetalCount = isMobile ? 280 : 480, sakuraPetalGeo = new THREE.PlaneGeometry(0.30, 0.44);
       const sakuraPetalMat=new THREE.MeshBasicMaterial({map:sakuraPetalTex,transparent:true,side:THREE.DoubleSide,depthWrite:false,color:0xffffff,opacity:1});
       const sakuraFalling=new THREE.InstancedMesh(sakuraPetalGeo,sakuraPetalMat,sakuraPetalCount);sakuraFalling.frustumCulled=false;sakuraModel.add(sakuraFalling);
       const sakuraPetalData=[];
@@ -925,17 +926,17 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       // A broad carpet of fallen Sakura petals sits directly on the meadow.
       // It is deliberately outside sakuraModel so tree growth/scaling cannot lift,
       // shrink, or hide the petals when the camera orbits around the tree.
-      const sakuraGroundCount = isMobile ? 18000 : 26000;
+      const sakuraGroundCount = isMobile ? 10000 : 16000;
       const sakuraGround = new THREE.InstancedMesh(
         new THREE.PlaneGeometry(0.82, 1.18),
-        new THREE.MeshBasicMaterial({ map: sakuraPetalTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, depthTest: false, opacity: 0.94 }),
+        new THREE.MeshBasicMaterial({ map: sakuraPetalTex, transparent: true, side: THREE.DoubleSide, depthWrite: false, depthTest: true, opacity: 0.92 }),
         sakuraGroundCount
       );
       const sakuraDummy = new THREE.Object3D();
       for (let i = 0; i < sakuraGroundCount; i++) {
         const r = Math.sqrt(sakuraRand()) * 142;
         const a = sakuraRand() * Math.PI * 2;
-        sakuraDummy.position.set(Math.cos(a) * r, 0.92 + sakuraRand() * 0.045, Math.sin(a) * r);
+        sakuraDummy.position.set(Math.cos(a) * r, 0.10 + sakuraRand() * 0.04, Math.sin(a) * r);
         sakuraDummy.rotation.set(-Math.PI / 2, sakuraRand() * Math.PI * 2, (sakuraRand() - 0.5) * 0.12);
         sakuraDummy.scale.setScalar(0.72 + sakuraRand() * 0.72);
         sakuraDummy.updateMatrix();
@@ -947,7 +948,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       sakuraGround.frustumCulled = false;
       sakuraGround.renderOrder = 5;
       sakuraGroup.add(sakuraGround);
-      const sakuraSettledCount = isMobile ? 1800 : 2800;
+      const sakuraSettledCount = isMobile ? 1200 : 2000;
       const sakuraSettled = new THREE.InstancedMesh(sakuraPetalGeo, sakuraPetalMat, sakuraSettledCount);
       const sakuraSettledDummy = new THREE.Object3D();
       for (let i = 0; i < sakuraSettledCount; i++) {
@@ -959,7 +960,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       sakuraSettled.instanceMatrix.needsUpdate = true;
       sakuraSettled.frustumCulled = false;
       sakuraSettled.renderOrder = 6;
-      sakuraSettled.material.depthTest = false;
+      sakuraSettled.material.depthTest = true;
       sakuraGroup.add(sakuraSettled);
       let sakuraSettledCursor = 0;
       const sakuraAuraTex=(()=>{const c=document.createElement('canvas');c.width=c.height=128;const x=c.getContext('2d'),g=x.createRadialGradient(64,64,0,64,64,64);g.addColorStop(0,'rgba(255,120,175,.20)');g.addColorStop(.55,'rgba(255,85,150,.07)');g.addColorStop(1,'rgba(255,85,150,0)');x.fillStyle=g;x.fillRect(0,0,128,128);return new THREE.CanvasTexture(c);})();
@@ -1047,7 +1048,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       groundAura.position.y = 0.06;
       worldGroup.add(groundAura);
 
-      const wFallCount = isMobile ? 280 : 460;
+      const wFallCount = isMobile ? 180 : 320;
       const wFallGeo = new THREE.PlaneGeometry(0.92, 1.18);
       const wFallMat = new THREE.MeshBasicMaterial({ map: makeClusterTex(false), color: '#8bffd7', side: THREE.DoubleSide, transparent: true, opacity: 0, depthWrite: false });
       const wFalling = new THREE.InstancedMesh(wFallGeo, wFallMat, wFallCount);
@@ -1058,6 +1059,19 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         wFallData.push({ x: tip.x+(wRand()-.5)*1.2, y: tip.y+wRand()*1.4, z: tip.z+(wRand()-.5)*1.2, vy: 1.65+wRand()*1.15, vx: 0.32+wRand()*0.38, vz: 0.28+wRand()*0.34, ph: wRand()*Math.PI*2, rs: (wRand()-0.5)*2.2 });
       }
       worldGroup.add(wFalling);
+      const wSettledCount = isMobile ? 900 : 1500;
+      const wSettled = new THREE.InstancedMesh(wFallGeo, wFallMat, wSettledCount);
+      const wSettledDummy = new THREE.Object3D();
+      for (let i = 0; i < wSettledCount; i++) {
+        wSettledDummy.position.set(0, -1000, 0);
+        wSettledDummy.scale.setScalar(0);
+        wSettledDummy.updateMatrix();
+        wSettled.setMatrixAt(i, wSettledDummy.matrix);
+      }
+      wSettled.instanceMatrix.needsUpdate = true;
+      wSettled.frustumCulled = false;
+      worldGroup.add(wSettled);
+      let wSettledCursor = 0;
 
       const wtStarCount = isMobile ? 220 : 400;
       const wtStarPos = new Float32Array(wtStarCount * 3);
@@ -1148,8 +1162,8 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         } else {
           followEarthCamera = false;
           spaceMode = false;
-          controls.target.copy(sakuraFocusPoint);
-          camGoalDist = landCamDist;
+          controls.target.copy(isWorld ? worldFocusPoint : sakuraFocusPoint);
+          camGoalDist = isWorld ? worldCamDist : landCamDist;
           landBtn.classList.add('active');
           earthBtn.classList.remove('active');
         }
@@ -1518,7 +1532,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         if (landGroup.visible) {
           landMat.opacity = landVis;
           bladeMat.opacity = landVis;
-          bladeMat.color.set('#397d3f').lerp(new THREE.Color('#19382a'), currP);
+          bladeMat.color.set('#eef7e6').lerp(new THREE.Color('#5a8f72'), currP);
 
           sakuraGroup.visible = sVis > 0.01;
           if (sakuraGroup.visible) {
@@ -1560,7 +1574,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
               const x = d.x + Math.sin(t * 1.05 + d.phase + fall * 0.55) * d.drift * fall * 0.30 + fall * 0.025;
               const z = d.z + Math.cos(t * 0.92 + d.phase + fall * 0.42) * d.drift * fall * 0.24;
               if (y < 0.18) {
-                sakuraSettledDummy.position.set(x * sakuraModel.scale.x, 0.80, z * sakuraModel.scale.z);
+                sakuraSettledDummy.position.set(x * sakuraModel.scale.x, 0.09 + sakuraRand() * 0.04, z * sakuraModel.scale.z);
                 sakuraSettledDummy.rotation.set(-Math.PI / 2, sakuraRand() * Math.PI * 2, (sakuraRand() - 0.5) * 0.16);
                 sakuraSettledDummy.scale.setScalar(0.78 + sakuraRand() * 0.62);
                 sakuraSettledDummy.updateMatrix();
@@ -1616,6 +1630,13 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
               d.x += Math.sin(t * 1.0 + d.ph + d.y * 0.08) * d.vx * dt;
               d.z += Math.cos(t * 0.82 + d.ph + d.y * 0.07) * d.vz * dt;
               if (d.y < 0.12) {
+                wSettledDummy.position.set(d.x * worldFallScaleX, 0.08 + wRand() * 0.04, d.z * worldFallScaleZ);
+                wSettledDummy.rotation.set(-Math.PI / 2, wRand() * Math.PI * 2, (wRand() - 0.5) * 0.15);
+                wSettledDummy.scale.setScalar(0.85 + wRand() * 0.45);
+                wSettledDummy.updateMatrix();
+                wSettled.setMatrixAt(wSettledCursor, wSettledDummy.matrix);
+                wSettledCursor = (wSettledCursor + 1) % wSettledCount;
+                wSettled.instanceMatrix.needsUpdate = true;
                 const tip = wTips[Math.floor(wRand()*wTips.length)] || new THREE.Vector3(0,10,0);
                 d.x = tip.x + (wRand()-.5)*1.4; d.y = tip.y + wRand()*1.8;
                 d.z = tip.z + (wRand()-.5)*1.4;
