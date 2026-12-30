@@ -446,7 +446,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       controls.minAzimuthAngle = -Infinity;
       controls.maxAzimuthAngle = Infinity;
       controls.minPolarAngle = 0.06;
-      controls.maxPolarAngle = (Math.PI * 0.5) - 0.035;
+      controls.maxPolarAngle = (Math.PI * 0.5) - 0.075;
       controls.update();
 
       const hemiLight = new THREE.HemisphereLight('#d8ebff', '#27402c', 1.25);
@@ -480,10 +480,10 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         // the trees and the Earth when the camera zoomed out.
         const rad = 2400 + starR() * 1200;
         const th = starR() * Math.PI * 2;
-        const upperY = 0.10 + starR() * 0.90;
-        const ring = Math.sqrt(1 - upperY * upperY);
+        const yDir = starR() * 2 - 1;
+        const ring = Math.sqrt(1 - yDir * yDir);
         starPos[i*3] = rad * ring * Math.cos(th);
-        starPos[i*3+1] = rad * upperY;
+        starPos[i*3+1] = rad * yDir;
         starPos[i*3+2] = rad * ring * Math.sin(th);
       }
       const starGeo = new THREE.BufferGeometry();
@@ -673,29 +673,30 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       const landGeo = new THREE.PlaneGeometry(6000, 6000, 128, 128).rotateX(-Math.PI / 2);
       const landMat = new THREE.MeshStandardMaterial({
         map: grassTex, color: '#d5e8c9', roughness: 0.96, metalness: 0.0,
-        transparent: true, opacity: 1
+        transparent: true, opacity: 1, side: THREE.DoubleSide
       });
       const landGroundMesh = new THREE.Mesh(landGeo, landMat);
       landGroup.add(landGroundMesh);
 
       // Dense natural grass across the visible meadow, with a small clear area
       // immediately around the trunk so the tree remains readable.
-      const bladeCount = isMobile ? 12000 : 26000;
-      const bladeGeo = new THREE.ConeGeometry(0.12, 0.72, 4);
-      bladeGeo.translate(0, 0.36, 0);
+      const bladeCount = isMobile ? 22000 : 36000;
+      // Tall, narrow tapered blades give the meadow a visibly spiky, natural grass silhouette.
+      const bladeGeo = new THREE.ConeGeometry(0.105, 2.65, 5);
+      bladeGeo.translate(0, 1.325, 0);
       const bladeMat = new THREE.MeshStandardMaterial({
-        color: '#397d3f', roughness: 0.92, transparent: true, opacity: 1
+        color: '#397d3f', roughness: 0.92, transparent: true, opacity: 1, side: THREE.DoubleSide
       });
       const blades = new THREE.InstancedMesh(bladeGeo, bladeMat, bladeCount);
       const dummy = new THREE.Object3D();
       const grassColors = ['#2d7138','#438b45','#5b984c','#286332','#75a957'];
       for (let i = 0; i < bladeCount; i++) {
         const a = gR() * Math.PI * 2;
-        const r = 20 + Math.sqrt(gR()) * 1450;
+        const r = 12 + Math.sqrt(gR()) * 1050;
         const x = Math.cos(a) * r, z = Math.sin(a) * r;
-        dummy.position.set(x, 0.025, z);
-        dummy.rotation.set((gR() - 0.5) * 0.18, gR() * Math.PI * 2, (gR() - 0.5) * 0.18);
-        dummy.scale.set(0.72 + gR() * 0.9, 0.72 + gR() * 0.85, 0.72 + gR() * 0.9);
+        dummy.position.set(x, 0.035, z);
+        dummy.rotation.set((gR() - 0.5) * 0.34, gR() * Math.PI * 2, (gR() - 0.5) * 0.34);
+        dummy.scale.set(0.58 + gR() * 0.72, 0.62 + gR() * 1.12, 0.58 + gR() * 0.72);
         dummy.updateMatrix();
         blades.setMatrixAt(i, dummy.matrix);
         if (blades.setColorAt) blades.setColorAt(i, new THREE.Color(grassColors[(gR() * grassColors.length) | 0]));
@@ -918,7 +919,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       const sakuraPetalMat=new THREE.MeshBasicMaterial({map:sakuraPetalTex,transparent:true,side:THREE.DoubleSide,depthWrite:false,color:0xffffff,opacity:1});
       const sakuraFalling=new THREE.InstancedMesh(sakuraPetalGeo,sakuraPetalMat,sakuraPetalCount);sakuraFalling.frustumCulled=false;sakuraModel.add(sakuraFalling);
       const sakuraPetalData=[];
-      for(let i=0;i<sakuraPetalCount;i++){const b=sakuraBlossoms[(sakuraRand()*sakuraBlossoms.length)|0];const c=sakuraPinks[(sakuraRand()*sakuraPinks.length)|0];sakuraFalling.setColorAt(i,c);sakuraPetalData.push({x:b[0],y:b[1],z:b[2],age:sakuraRand()*7,speed:.42+sakuraRand()*.5,drift:.25+sakuraRand()*.42,phase:sakuraRand()*6.28,rx:sakuraRand()*3,ry:sakuraRand()*3,scale:.7+sakuraRand()*.65});}
+      for(let i=0;i<sakuraPetalCount;i++){const b=sakuraBlossoms[(sakuraRand()*sakuraBlossoms.length)|0];const c=sakuraPinks[(sakuraRand()*sakuraPinks.length)|0];sakuraFalling.setColorAt(i,c);sakuraPetalData.push({x:b[0],y:b[1],z:b[2],age:sakuraRand()*5.5,speed:.85+sakuraRand()*.75,drift:.42+sakuraRand()*.72,phase:sakuraRand()*6.28,rx:sakuraRand()*3,ry:sakuraRand()*3,scale:.7+sakuraRand()*.65});}
       // A broad carpet of fallen Sakura petals sits directly on the meadow.
       // It is deliberately outside sakuraModel so tree growth/scaling cannot lift,
       // shrink, or hide the petals when the camera orbits around the tree.
@@ -1050,7 +1051,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
       const wFallData = [];
       for (let i = 0; i < wFallCount; i++) {
         const tip = wTips[Math.floor(wRand()*wTips.length)] || new THREE.Vector3(0,10,0);
-        wFallData.push({ x: tip.x+(wRand()-.5)*1.2, y: tip.y+wRand()*1.4, z: tip.z+(wRand()-.5)*1.2, vy: 0.42+wRand()*0.48, vx: 0.12+wRand()*0.2, vz: 0.1+wRand()*0.16, ph: wRand()*Math.PI*2, rs: (wRand()-0.5)*2.2 });
+        wFallData.push({ x: tip.x+(wRand()-.5)*1.2, y: tip.y+wRand()*1.4, z: tip.z+(wRand()-.5)*1.2, vy: 0.95+wRand()*0.75, vx: 0.22+wRand()*0.34, vz: 0.20+wRand()*0.30, ph: wRand()*Math.PI*2, rs: (wRand()-0.5)*2.2 });
       }
       worldGroup.add(wFalling);
 
@@ -1549,10 +1550,10 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
               const d = sakuraPetalData[i];
               d.age += dt * d.speed * (sakuraBloom > .02 ? 1 : 0);
               const fall = d.age;
-              const y = d.y - fall * 0.82;
+              const y = d.y - fall * 1.42;
               const x = d.x + Math.sin(t * 0.9 + d.phase) * d.drift * fall * 0.35 + fall * 0.10;
               const z = d.z + Math.cos(t * 0.72 + d.phase) * d.drift * fall * 0.25;
-              if (y < 0.10) {
+              if (y < 0.18) {
                 sakuraSettledDummy.position.set(x * sakuraModel.scale.x, 0.80, z * sakuraModel.scale.z);
                 sakuraSettledDummy.rotation.set(-Math.PI / 2, sakuraRand() * Math.PI * 2, (sakuraRand() - 0.5) * 0.16);
                 sakuraSettledDummy.scale.setScalar(0.78 + sakuraRand() * 0.62);
@@ -1563,7 +1564,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
                 const anchor = sakuraBlossoms[(sakuraRand() * sakuraBlossoms.length) | 0];
                 d.age = 0; d.x = anchor[0]; d.y = anchor[1]; d.z = anchor[2]; d.phase = sakuraRand() * 6.28;
               }
-              sakuraDummy.position.set(x, Math.max(0.10,y), z);
+              sakuraDummy.position.set(x, Math.max(0.18,y), z);
               sakuraDummy.rotation.set(d.rx + t * 1.4, d.ry + t * 0.8, d.phase + fall * 1.7);
               sakuraDummy.scale.setScalar(d.scale); sakuraDummy.updateMatrix(); sakuraFalling.setMatrixAt(i,sakuraDummy.matrix);
             }
@@ -1600,7 +1601,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
 
             for (let i = 0; i < wFallCount; i++) {
               const d = wFallData[i];
-              d.y -= d.vy * dt; d.x += Math.sin(t * 0.8 + d.ph) * d.vx * dt; d.z += Math.cos(t * 0.66 + d.ph) * d.vz * dt;
+              d.y -= d.vy * dt; d.x += (Math.sin(t * 0.8 + d.ph) * d.vx + Math.sin(t*0.31+d.ph)*0.16) * dt; d.z += (Math.cos(t * 0.66 + d.ph) * d.vz + Math.cos(t*0.27+d.ph)*0.14) * dt;
               if (d.y < 0.08) { d.y = 25 + Math.random()*4; d.x = (Math.random()-0.5)*13; d.z = (Math.random()-0.5)*13; }
               dummy.position.set(d.x, d.y, d.z); dummy.rotation.set(t*d.rs, t*d.rs*0.7, d.ph); dummy.scale.setScalar(1); dummy.updateMatrix();
               wFalling.setMatrixAt(i, dummy.matrix);
@@ -1622,6 +1623,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         starMat.opacity = starOpacity;
         stars.rotation.y += dt * 0.005;
         stars.position.copy(camera.position);
+        stars.quaternion.copy(camera.quaternion);
 
         const moonOpacity = landVis * (phaseCurrent === 'night' ? 0.96 : 0);
         moonGroup.visible = moonOpacity > 0.02;
@@ -1632,10 +1634,10 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         controls.update();
         // Keep the meadow and both ground-petal layers visible at every allowed
         // camera angle. The vertical orbit limit prevents going underneath it.
-        landGroundMesh.visible = true;
-        blades.visible = true;
-        sakuraGround.visible = true;
-        sakuraSettled.visible = true;
+        landGroundMesh.visible = !spaceMode;
+        blades.visible = !spaceMode;
+        sakuraGround.visible = !spaceMode && !isWorld;
+        sakuraSettled.visible = !spaceMode && !isWorld;
         // Keep the Sun and Moon in the visible sky for every allowed camera
         // azimuth/elevation. They are positioned far from the tree along the
         // camera's viewing direction, with a lateral sky offset, so they never
@@ -1644,11 +1646,11 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         const skyRight = new THREE.Vector3().crossVectors(skyForward, camera.up).normalize();
         const skyUp = new THREE.Vector3().crossVectors(skyRight, skyForward).normalize();
         const skyAnchor = controls.target.clone();
-        phaseSun.position.copy(skyAnchor).addScaledVector(skyForward, 1180).addScaledVector(skyRight, 390).addScaledVector(skyUp, 330);
+        phaseSun.position.copy(camera.position).addScaledVector(skyForward, 1450).addScaledVector(skyRight, 300).addScaledVector(skyUp, 430);
         phaseSun.visible = phaseCurrent !== 'night' && spaceBlend < 0.8;
         phaseSun.scale.setScalar(1);
         phaseSun.updateMatrixWorld(true);
-        moonMesh.position.copy(skyAnchor).addScaledVector(skyForward, 1120).addScaledVector(skyRight, -390).addScaledVector(skyUp, 350);
+        moonMesh.position.copy(camera.position).addScaledVector(skyForward, 1420).addScaledVector(skyRight, -300).addScaledVector(skyUp, 440);
         moonHalo.position.copy(moonMesh.position);
         moonLight.position.copy(moonMesh.position);
         // In World Tree mode, keep the same shared sky: daytime Sun, or
