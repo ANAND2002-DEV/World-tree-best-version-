@@ -1961,14 +1961,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
 @keyframes ny27Rise{0%{transform:translate3d(0,0,0) rotate(-5deg) scale(.75);opacity:0}8%{opacity:.95}45%{transform:translate3d(var(--drift,18px),-48vh,0) rotate(5deg) scale(1)}85%{opacity:.85}100%{transform:translate3d(calc(var(--drift,18px)*-0.5),-120vh,0) rotate(-4deg) scale(.65);opacity:0}}
 @media(prefers-reduced-motion:reduce){.ny27-lantern{display:none!important}#ny27-eve{scroll-behavior:auto}}
 
-#gift-lantern-flight{position:fixed;left:50%;bottom:8vh;z-index:10002;pointer-events:none;transform:translateX(-50%);animation:giftLanternRise 20s cubic-bezier(.18,.58,.28,1) forwards;filter:drop-shadow(0 0 18px #ffc66b)}
-#gift-lantern-flight .lantern-body{position:relative;width:42px;height:56px;border:2px solid #ffdca0;border-radius:48% 48% 38% 38%;background:radial-gradient(ellipse at 50% 72%,#fff7c7 0 13%,#ffbf65 28%,#e8759c 68%,#8f4a91 100%);box-shadow:inset 0 0 12px #fff5c5,0 0 28px #ffc66b;animation:giftLanternSway 1.8s ease-in-out infinite alternate}
-#gift-lantern-flight .lantern-body:before{content:"";position:absolute;left:8px;right:8px;bottom:-5px;height:5px;border:1px solid #ffdca0;border-radius:50%;background:#ffdca0}
-#gift-lantern-flight .lantern-glow{position:absolute;inset:-17px;border-radius:50%;background:radial-gradient(circle,#ffd77a55,transparent 68%);animation:giftLanternPulse 1.5s ease-in-out infinite alternate}
-@keyframes giftLanternRise{0%{bottom:7vh;opacity:0;transform:translate(-50%,12px) scale(.72)}8%{opacity:1}25%{transform:translate(calc(-50% - 12px),-20vh) scale(.68)}48%{transform:translate(calc(-50% + 15px),-44vh) scale(.60)}72%{transform:translate(calc(-50% - 10px),-68vh) scale(.51)}90%{opacity:.9}100%{bottom:112vh;opacity:0;transform:translate(calc(-50% + 24px),0) scale(.42)}}
-@keyframes giftLanternSway{from{rotate:-5deg}to{rotate:6deg}}
-@keyframes giftLanternPulse{from{opacity:.45;transform:scale(.85)}to{opacity:1;transform:scale(1.18)}}
-@media(prefers-reduced-motion:reduce){#gift-lantern-flight{display:none!important}}
+
 
 @media(max-width:500px){#gift-launch{bottom:125px}#gift-panel .gift-card{padding:17px}}
 @media(prefers-reduced-motion:reduce){#gift-fireworks{display:none!important}}
@@ -1999,7 +1992,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
 'use strict';
 const $=id=>document.getElementById(id), panel=$('gift-panel'), content=$('gift-content'), nav=$('gift-nav');
 const target=Date.parse('2027-01-01T00:00:00+05:30');
-const tabs=[['home','Countdown'],['memories','Memories'],['letter','Letter'],['wish','Wish'],['surprise','Surprise']];
+const tabs=[['home','Countdown'],['memories','Memories'],['letter','Letter'],['surprise','Surprise']];
 let active='home', interval=null, lastFocus=null, unlocked=false;
 let remoteContent=window.treeOfLifeContent||[];window.addEventListener('tree-content-updated',e=>{remoteContent=e.detail||[];if(active==='memories'||active==='letter'||active==='surprise')show(active);});
 const defaultMemories=[['5 October 2025','Our first call — the beginning of a beautiful connection.'],['9 October 2025','The first “I love you.” A moment worth keeping forever.'],['2 October 2026','Our first anniversary — one beautiful year together.'],['New Year 2027','A new chapter, under the same moon.']];
@@ -2007,58 +2000,15 @@ const pages={
  home:()=>'<p>For you, from Anand. A new year, a shared sky, and another chapter of our story.</p><div class="gift-count" id="gift-count" aria-live="off"></div><p class="gift-muted">Midnight, 1 January 2027 · India time</p><button id="gift-celebrate" type="button">✧ Celebrate together</button><p class="gift-muted">You can preview the celebration anytime.</p>',
  memories:()=>{const a=remoteContent.filter(x=>x.kind==='memory'||x.kind==='date');const rows=a.length?a:defaultMemories.map((m,i)=>({id:'d'+i,title:m[0],date:m[0],body:m[1]}));return '<p>Follow the lanterns through our story.</p>'+rows.map(m=>'<div class="gift-memory"><strong>✦ '+escapeText(m.date||m.title)+'</strong><p>'+escapeText(m.title&&m.date?m.title+' — '+(m.body||''):m.body||m.title)+'</p>'+(m.image?'<img src="'+escapeAttr(m.image)+'" alt="Memory photo" style="max-width:100%;border-radius:12px">':'')+'</div>').join('');},
  letter:()=>{const a=remoteContent.filter(x=>x.kind==='letter');return a.length?a.map(x=>'<article class="gift-memory"><strong>'+escapeText(x.title)+'</strong><p>'+escapeText(x.body||'').replace(/\n/g,'<br>')+'</p></article>').join(''):'<p>My love,</p><p>As this new year begins, I hope it brings us more laughter, more late-night conversations and more moments that feel like home.</p><p>Even when distance separates us, we share the same moon. I hope we keep choosing kindness, patience and each other through every new chapter.</p><p>Here is to us, and to all the memories we have yet to make.</p><p><em>— Always yours, Anand</em></p>';},
- wish:()=>'<p>Write a wish for our new year and release a lantern into the sky. Every wish you publish can be seen by both of you.</p><label for="gift-wish">Your wish</label><textarea id="gift-wish" maxlength="500" placeholder="My wish for 2027…"></textarea><div class="gift-nav"><button id="gift-release" type="button">Release lantern</button><button id="gift-clear" type="button">Clear text</button><button id="gift-refresh" type="button">Refresh wishes</button></div><div class="gift-status" id="gift-wish-status" role="status"></div><h3 style="margin-top:22px">Our shared wishes</h3><div id="gift-shared-wishes" aria-live="polite"><p class="gift-muted">Loading wishes…</p></div><p class="gift-muted">Published wishes are stored securely in our private Cloudflare service and visible to both accounts.</p>',
- places:()=>'<p>Explore the existing Tree of Life scene and its controls.</p><div class="gift-nav"><button data-scene="land-btn">Sakura Tree</button><button data-scene="transform-btn">World Tree</button><button data-scene="earth-btn">Earth</button><button data-scene="map-btn">Satellite map</button></div><p class="gift-muted">Use the moon and distance controls in the main scene to explore our shared sky.</p>',
+ places:()=>'<p>Explore the existing Tree of Life scene and its controls.</p><div class="gift-nav"><button data-scene="land-btn">Sakura Tree</button><button data-scene="transform-btn">World Tree</button><button data-scene="earth-btn">Earth</button><button data-scene="map-btn">Satellite map</button></div><p class="gift-muted">Use the moon and distance controls in the main scene to explore our shared sky.</p><hr class="gift-line"><button id="admin-login-from-more" type="button">⚙ Admin Login / Dashboard</button><p class="gift-muted">Private access for the administrator.</p>',
  surprise:()=>'<p>There is a little message waiting for you.</p><button id="gift-reveal" type="button">♥ Open the secret</button><div id="gift-secret" role="status"></div>'
 };
 function escapeText(v){return String(v||'').replace(/[&<>\"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','\"':'&quot;',"'":'&#39;'}[c]));}function escapeAttr(v){return escapeText(v);}
 function tick(){const el=$('gift-count');if(!el)return;const d=target-Date.now();if(d<=0){el.textContent='Happy New Year 2027!';return;}const s=Math.floor(d/1000);el.textContent=Math.floor(s/86400)+'d '+String(Math.floor(s/3600)%24).padStart(2,'0')+'h '+String(Math.floor(s/60)%60).padStart(2,'0')+'m '+String(s%60).padStart(2,'0')+'s';}
-function readWish(){try{return localStorage.getItem('treeOfLife2027Wish')||''}catch(e){return ''}}
-function launchLantern(){
-  if(matchMedia('(prefers-reduced-motion: reduce)').matches)return;
-  const old=$('gift-lantern-flight');if(old)old.remove();
-  const lantern=document.createElement('div');
-  lantern.id='gift-lantern-flight';
-  lantern.setAttribute('aria-hidden','true');
-  lantern.innerHTML='<div class="lantern-glow"></div><div class="lantern-body"></div>';
-  document.body.appendChild(lantern);
-  lantern.addEventListener('animationend',()=>lantern.remove(),{once:true});
-  setTimeout(()=>{if(lantern.isConnected)lantern.remove();},20500);
-}
-
 function show(tab){active=tab;nav.innerHTML=tabs.map(t=>'<button type="button" data-tab="'+t[0]+'" aria-current="'+(t[0]===tab)+'">'+t[1]+'</button>').join('');content.innerHTML=pages[tab]();
  if(tab==='home'){tick();$('gift-celebrate').onclick=()=>{close();fireworks()};}
- if(tab==='wish'){
-   const w=$('gift-wish'),status=$('gift-wish-status'),list=$('gift-shared-wishes');
-   w.value=readWish();
-   async function refreshWishes(){
-     list.innerHTML='<p class="gift-muted">Loading shared wishes…</p>';
-     try{
-       if(typeof window.treeOfLifeWishApi!=='function')throw new Error('Please sign in again to load shared wishes.');
-       const data=await window.treeOfLifeWishApi('/api/wishes');
-       const wishes=Array.isArray(data.wishes)?data.wishes:[];
-       if(!wishes.length){list.innerHTML='<p class="gift-muted">No wishes yet. Be the first to release one. ✧</p>';return;}
-       list.innerHTML=wishes.map(x=>'<article class="gift-memory"><strong>✦ '+escapeText(x.author||'Someone')+'</strong><p>'+escapeText(x.wish||'')+'</p><small class="gift-muted">'+escapeText(x.createdAt?new Date(x.createdAt).toLocaleString():'')+'</small></article>').join('');
-     }catch(e){list.innerHTML='<p class="gift-muted">'+escapeText(e.message)+'</p>';}
-   }
-   $('gift-release').onclick=async()=>{
-     const message=w.value.trim();
-     if(!message){status.textContent='Write a wish first.';return;}
-     const button=$('gift-release');button.disabled=true;status.textContent='Releasing your lantern…';
-     try{
-       if(typeof window.treeOfLifeWishApi!=='function')throw new Error('Please sign in again before publishing a wish.');
-       await window.treeOfLifeWishApi('/api/wishes','POST',{wish:message});
-       try{localStorage.removeItem('treeOfLife2027Wish')}catch(e){}
-       w.value='';status.textContent='Your wish is shared with each other. ✧';
-       await refreshWishes();launchLantern();setTimeout(()=>{if(document.visibilityState==='visible')fireworks();},9000);
-     }catch(e){status.textContent='Could not publish wish: '+e.message;}
-     finally{button.disabled=false;}
-   };
-   $('gift-clear').onclick=()=>{w.value='';status.textContent='Text cleared. Published wishes remain shared.';};
-   $('gift-refresh').onclick=refreshWishes;
-   refreshWishes();
- }
- if(tab==='places')content.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>{close();const target=document.getElementById(b.dataset.scene);if(target)target.click();});
+
+ if(tab==='places'){content.querySelectorAll('[data-scene]').forEach(b=>b.onclick=()=>{close();const target=document.getElementById(b.dataset.scene);if(target)target.click();});const adminButton=$('admin-login-from-more');if(adminButton)adminButton.onclick=()=>{close();if(localStorage.getItem('treeOfLifeRole')==='admin'&&localStorage.getItem('treeOfLifeToken')){const launch=$('admin-access-launch');launch.style.display='block';launch.click();}else{window.dispatchEvent(new CustomEvent('tree-open-admin-login'));}};}
  if(tab==='surprise')$('gift-reveal').onclick=()=>{const a=remoteContent.filter(x=>x.kind==='surprise');const msg=a.length?a[Math.floor(Math.random()*a.length)].body:'Wherever we are, under the same moon, in every new year — I will keep choosing you.';$('gift-secret').textContent=msg||'A little reminder: you are loved.';fireworks();};
 }
 function open(){lastFocus=document.activeElement;panel.classList.add('open');show('home');$('gift-close').focus();interval=setInterval(tick,1000);}
@@ -2350,20 +2300,38 @@ body .hud .bottom footer{display:none}
   }
 }
 
-/* Center the Sakura/World Tree toggle in the middle of the dock's bottom row. */
+/* Balanced two-row dock: the tree button is the centrepiece, with the other
+   five controls arranged evenly around it. */
 #island-dock{
+  display:grid !important;
   grid-template-columns:repeat(3,minmax(0,1fr)) !important;
-  grid-template-rows:repeat(2,minmax(44px,auto)) !important;
+  grid-template-rows:repeat(2,minmax(48px,auto)) !important;
+  align-items:stretch !important;
+  justify-items:stretch !important;
 }
-#island-dock [data-dock="home"]{grid-column:1 !important;grid-row:2 !important;}
-#island-dock #transform-btn{grid-column:2 / span 2 !important;grid-row:2 !important;justify-self:stretch !important;}
-#island-dock [data-dock="places"]{grid-column:4 !important;grid-row:2 !important;}
 #island-dock #shared-location-open{grid-column:1 !important;grid-row:1 !important;}
+#island-dock [data-dock="letter"]{grid-column:2 !important;grid-row:1 !important;}
+#island-dock [data-dock="memories"]{grid-column:3 !important;grid-row:1 !important;}
+#island-dock [data-dock="home"]{grid-column:1 !important;grid-row:2 !important;}
+#island-dock #transform-btn{grid-column:2 !important;grid-row:2 !important;justify-self:stretch !important;align-self:center !important;}
+#island-dock [data-dock="places"]{grid-column:3 !important;grid-row:2 !important;}
+#island-dock #transform-btn{
+  min-height:48px !important;
+  padding:6px 5px !important;
+  font-size:clamp(9px,2.1vw,12px) !important;
+  letter-spacing:.015em !important;
+  background:linear-gradient(135deg,rgba(154,91,160,.42),rgba(104,68,128,.38)) !important;
+  border:1px solid rgba(255,230,248,.52) !important;
+  box-shadow:0 0 16px rgba(213,150,207,.18),inset 0 1px 0 rgba(255,255,255,.2) !important;
+}
+@media(max-width:650px){
+  #island-dock{grid-template-rows:repeat(2,minmax(44px,auto)) !important;}
+  #island-dock #transform-btn{min-height:44px !important;font-size:clamp(8px,2.35vw,10px) !important;}
+}
 </style>
 <nav id="island-dock" aria-label="Island controls">
 <button class="dock-item" id="shared-location-open" type="button" aria-label="Open our shared location"><span class="dock-icon">⌖</span>Location</button>
 <button class="dock-item" data-dock="letter" aria-label="Open love letter"><span class="dock-icon">✉</span>Love Letter</button>
-<button class="dock-item" data-dock="wish"><span class="dock-icon">♧</span>Make a Wish</button>
 <button class="dock-item" data-dock="memories"><span class="dock-icon">♡</span>Memories</button>
 <button id="transform-btn-placeholder" type="button" aria-hidden="true" tabindex="-1">AWAKEN THE WORLD TREE</button>
 <button class="dock-item" data-dock="home"><span class="dock-icon">✧</span>New Year</button>
@@ -2387,36 +2355,126 @@ body .hud .bottom footer{display:none}
   <div class="shared-location-actions"><button id="shared-location-start">Start sharing my location</button><button id="shared-location-stop">Stop sharing</button><button id="shared-location-refresh">Refresh</button></div>
  </div>
 </div>
-<script>
+<script id="shared-location-logic">
 (function(){
+ 'use strict';
  const API='https://tree-of-life-private-api.av679875.workers.dev';
  const modal=document.getElementById('shared-location-modal');
  const status=document.getElementById('shared-location-status');
  const open=document.getElementById('shared-location-open');
- let watchId=null,pollId=null,sharing=false;
+ let watchId=null, pollId=null, sharing=false, posting=false;
+ let lastSentAt=0, lastPosition=null;
  const token=()=>localStorage.getItem('treeOfLifeToken')||'';
  const role=()=>localStorage.getItem('treeOfLifeRole')||'visitor';
- async function request(method='GET',body){const t=token();if(!t)throw new Error('Please sign in first.');const r=await fetch(API+'/api/location',{method,headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{}),cache:'no-store'});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Location service unavailable.');return d;}
- function fresh(record){return !!record&&Number.isFinite(Number(record.latitude))&&Number.isFinite(Number(record.longitude))&&Date.now()-Number(record.updatedAt||0)<=150000;}
- function showRecord(el,record){el.textContent='';if(!fresh(record)){el.textContent='Not sharing right now.';return;}const age=Math.max(0,Math.round((Date.now()-Number(record.updatedAt||Date.now()))/1000));el.append('Sharing · updated '+age+'s ago · ±'+Math.round(record.accuracy||0)+' m');const link=document.createElement('a');link.href='https://www.google.com/maps?q='+encodeURIComponent(record.latitude+','+record.longitude);link.target='_blank';link.rel='noopener';link.textContent='Open in Google Maps';link.style.cssText='display:inline-block;margin-top:7px;color:#ffd7eb';el.appendChild(document.createElement('br'));el.appendChild(link);}
- async function refresh(){try{const d=await request();const loc=d.locations||{};const myRole=role();let mine=loc[myRole]||null;if(!fresh(mine)){try{const cached=JSON.parse(localStorage.getItem('treeOfLifeLastSharedLocation')||'null');if(cached&&cached.role===myRole&&fresh(cached))mine=cached;}catch(_){}}showRecord(document.getElementById('shared-location-admin'),myRole==='admin'?mine:loc.admin);showRecord(document.getElementById('shared-location-visitor'),myRole==='visitor'?mine:loc.visitor);if(sharing&&fresh(mine))status.textContent='Your location is being shared · GPS accuracy ±'+Math.round(mine.accuracy||0)+' m.';else if(sharing)status.textContent='Waiting for the server to confirm your latest GPS update…';else status.textContent='Location status refreshed.';}catch(e){status.textContent=e.message;}}
- async function sendPosition(pos){if(!sharing||posting)return;posting=true;try{const record={role:role(),latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:Math.round(pos.coords.accuracy||0),updatedAt:Date.now()};await request('POST',{latitude:record.latitude,longitude:record.longitude,accuracy:record.accuracy});lastSentAt=record.updatedAt;lastPosition=pos;try{localStorage.setItem('treeOfLifeLastSharedLocation',JSON.stringify(record));}catch(_){}status.textContent='Your location is being shared · GPS accuracy ±'+record.accuracy+' m.';await refresh();}catch(e){status.textContent='Location update failed: '+e.message;}finally{posting=false;}}
- function requestFreshPosition(){if(!sharing||!navigator.geolocation||posting)return;navigator.geolocation.getCurrentPosition(sendPosition,err=>{if(err.code===1){sharing=false;status.textContent='Location permission was denied. Enable it in browser settings.';}else{status.textContent='GPS temporarily unavailable: '+err.message;}},{enableHighAccuracy:true,maximumAge:5000,timeout:25000});}
- function startBackgroundTolerantRefresh(){if(pollId)clearInterval(pollId);pollId=setInterval(()=>{if(sharing){requestFreshPosition();refresh();}},15000);}
- open.addEventListener('click',()=>{modal.classList.add('open');refresh();startBackgroundTolerantRefresh();});
+ async function request(method='GET',body){
+  const t=token();
+  if(!t)throw new Error('Please sign in first.');
+  const r=await fetch(API+'/api/location',{
+   method,
+   headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},
+   ...(body!==undefined?{body:JSON.stringify(body)}:{}),
+   cache:'no-store'
+  });
+  const d=await r.json().catch(()=>({}));
+  if(!r.ok)throw new Error(d.error||'Location service unavailable.');
+  return d;
+ }
+ function fresh(record){
+  if(!record)return false;
+  const lat=Number(record.latitude),lon=Number(record.longitude),updated=Number(record.updatedAt);
+  return Number.isFinite(lat)&&lat>=-90&&lat<=90&&Number.isFinite(lon)&&lon>=-180&&lon<=180&&Number.isFinite(updated)&&Date.now()-updated>=0&&Date.now()-updated<=150000;
+ }
+ function showRecord(el,record){
+  if(!el)return;
+  el.textContent='';
+  if(!fresh(record)){el.textContent='Not sharing right now.';return;}
+  const age=Math.max(0,Math.round((Date.now()-Number(record.updatedAt))/1000));
+  el.append('Sharing · updated '+age+'s ago · ±'+Math.round(Number(record.accuracy)||0)+' m');
+  const link=document.createElement('a');
+  link.href='https://www.google.com/maps?q='+encodeURIComponent(Number(record.latitude)+','+Number(record.longitude));
+  link.target='_blank';link.rel='noopener';link.textContent='Open in Google Maps';
+  link.style.cssText='display:inline-block;margin-top:7px;color:#ffd7eb';
+  el.appendChild(document.createElement('br'));el.appendChild(link);
+ }
+ async function refresh(){
+  try{
+   const d=await request();
+   const loc=d.locations||{};
+   const myRole=role();
+   const mine=loc[myRole]||null;
+   const other=loc[myRole==='admin'?'visitor':'admin']||null;
+   showRecord(document.getElementById('shared-location-admin'),myRole==='admin'?mine:loc.admin);
+   showRecord(document.getElementById('shared-location-visitor'),myRole==='visitor'?mine:loc.visitor);
+   if(sharing&&fresh(mine))status.textContent='Your location is being shared · GPS accuracy ±'+Math.round(Number(mine.accuracy)||0)+' m.';
+   else if(sharing)status.textContent='Sharing is active on this phone. Waiting for the server to confirm a fresh GPS update…';
+   else if(fresh(mine))status.textContent='Your last location update is visible for now. Tap “Start sharing my location” to resume live updates.';
+   else if(fresh(other))status.textContent='Your location sharing is off. The other person’s latest location is available.';
+   else status.textContent='Location sharing is off. Start sharing to make your location visible on the other phone.';
+  }catch(e){status.textContent=e.message||'Could not refresh location status.';}
+ }
+ async function sendPosition(pos){
+  if(!sharing||posting||!pos||!pos.coords)return;
+  posting=true;
+  try{
+   const latitude=Number(pos.coords.latitude),longitude=Number(pos.coords.longitude),accuracy=Math.round(Number(pos.coords.accuracy)||0);
+   if(!Number.isFinite(latitude)||!Number.isFinite(longitude)||latitude < -90||latitude > 90||longitude < -180||longitude > 180)throw new Error('Your phone returned invalid GPS coordinates.');
+   const record={role:role(),latitude,longitude,accuracy,updatedAt:Date.now()};
+   await request('POST',{latitude,longitude,accuracy});
+   lastSentAt=Date.now();lastPosition=pos;
+   try{localStorage.setItem('treeOfLifeLastSharedLocation',JSON.stringify(record));}catch(_){}
+   status.textContent='Your location is being shared · GPS accuracy ±'+accuracy+' m.';
+   await refresh();
+  }catch(e){status.textContent='Location update failed: '+(e.message||'Please try again.');}
+  finally{posting=false;}
+ }
+ function requestFreshPosition(){
+  if(!sharing||!navigator.geolocation||posting)return;
+  navigator.geolocation.getCurrentPosition(pos=>sendPosition(pos),err=>{
+   if(err.code===1){sharing=false;stopTracking();status.textContent='Location permission was denied. Enable location access in browser settings, then try again.';}
+   else status.textContent='GPS temporarily unavailable: '+(err.message||'Please try again.');
+  },{enableHighAccuracy:true,maximumAge:0,timeout:25000});
+ }
+ function stopTracking(){
+  if(watchId!==null&&navigator.geolocation){navigator.geolocation.clearWatch(watchId);watchId=null;}
+  if(pollId){clearInterval(pollId);pollId=null;}
+ }
+ function startHeartbeat(){
+  if(pollId)clearInterval(pollId);
+  pollId=setInterval(()=>{if(sharing){requestFreshPosition();refresh();}},15000);
+ }
+ open.addEventListener('click',()=>{modal.classList.add('open');refresh();});
  function close(){modal.classList.remove('open');}
- document.getElementById('shared-location-close').addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close();});
+ document.getElementById('shared-location-close').addEventListener('click',close);
+ modal.addEventListener('click',e=>{if(e.target===modal)close();});
  document.getElementById('shared-location-refresh').addEventListener('click',refresh);
  document.getElementById('shared-location-start').addEventListener('click',()=>{
   if(!navigator.geolocation){status.textContent='This browser does not support location sharing.';return;}
-  if(sharing){status.textContent='Location sharing is already active. Getting a fresh GPS fix…';requestFreshPosition();return;}
+  if(!token()){status.textContent='Please sign in again before sharing your location.';return;}
+  if(sharing){status.textContent='Location sharing is already active. Requesting a fresh GPS fix…';requestFreshPosition();return;}
   sharing=true;status.textContent='Waiting for GPS permission and a confirmed server update…';
-  try{watchId=navigator.geolocation.watchPosition(sendPosition,err=>{if(err.code===1){sharing=false;status.textContent='Location permission was denied. Enable it in browser settings.';}else{status.textContent='GPS temporarily unavailable: '+err.message;}},{enableHighAccuracy:true,maximumAge:5000,timeout:25000});}catch(e){sharing=false;status.textContent=e.message;return;}
-  requestFreshPosition();startBackgroundTolerantRefresh();
+  try{
+   watchId=navigator.geolocation.watchPosition(pos=>sendPosition(pos),err=>{
+    if(err.code===1){sharing=false;stopTracking();status.textContent='Location permission was denied. Enable it in browser settings.';}
+    else status.textContent='GPS temporarily unavailable: '+(err.message||'Please try again.');
+   },{enableHighAccuracy:true,maximumAge:0,timeout:25000});
+  }catch(e){sharing=false;stopTracking();status.textContent=e.message||'Could not start GPS tracking.';return;}
+  requestFreshPosition();startHeartbeat();
  });
- document.getElementById('shared-location-stop').addEventListener('click',async()=>{sharing=false;if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}if(pollId){clearInterval(pollId);pollId=null;}try{await request('DELETE');try{localStorage.removeItem('treeOfLifeLastSharedLocation');}catch(_){}status.textContent='Your location sharing has stopped.';await refresh();}catch(e){status.textContent='Stopped on this phone. Server confirmation: '+e.message;}});
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&sharing){requestFreshPosition();refresh();startBackgroundTolerantRefresh();}});
- window.addEventListener('pagehide',()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId);if(pollId)clearInterval(pollId);});
+ document.getElementById('shared-location-stop').addEventListener('click',async()=>{
+  sharing=false;stopTracking();posting=false;
+  try{
+   await request('DELETE');
+   try{localStorage.removeItem('treeOfLifeLastSharedLocation');}catch(_){}
+   await refresh();
+   status.textContent='Your location sharing has stopped.';
+  }catch(e){status.textContent='Sharing stopped on this phone. Server confirmation failed: '+(e.message||'Please try again.');}
+ });
+ document.addEventListener('visibilitychange',()=>{
+  if(!document.hidden){refresh();if(sharing){requestFreshPosition();startHeartbeat();}}
+ });
+ window.addEventListener('pagehide',stopTracking);
+ // Keep these values local to this controller; they are useful when the browser resumes.
+ void lastSentAt;void lastPosition;
 })();
 </script>
 <script>
@@ -2452,13 +2510,13 @@ body .hud .bottom footer{display:none}
  let role='visitor', token='', items=[], kind='memory', editingId=null;
  document.body.classList.add('entry-locked');
  function showLogin(message){locationStep.hidden=true;loginStep.hidden=false;if(message)loginStatus.textContent=message;document.getElementById('entry-name').focus();}
+ window.addEventListener('tree-open-admin-login',()=>{gate.hidden=false;document.body.classList.add('entry-locked');locationStep.hidden=true;loginStep.hidden=false;document.getElementById('entry-name').value='anand';document.getElementById('entry-password').value='';loginStatus.textContent='Enter your administrator password to open the dashboard.';document.getElementById('entry-password').focus();});
  function unlock(){gate.hidden=true;document.body.classList.remove('entry-locked');}
  async function api(path,method='GET',body){
    if(API_BASE.startsWith('PASTE_')) throw new Error('The secure content service is not connected yet. Complete the one-time setup first.');
    const res=await fetch(API_BASE.replace(/\/$/,'')+path,{method,headers:{'Content-Type':'application/json',...(token?{Authorization:'Bearer '+token}:{})},...(body?{body:JSON.stringify(body)}:{})});
    const data=await res.json().catch(()=>({error:'Invalid server response'})); if(res.status===401){try{localStorage.removeItem('treeOfLifeToken');localStorage.removeItem('treeOfLifeRole');sessionStorage.removeItem('treeOfLifeToken');sessionStorage.removeItem('treeOfLifeRole');}catch(e){} token='';role='visitor';gate.hidden=false;document.body.classList.add('entry-locked');locationStep.hidden=true;loginStep.hidden=false;loginStatus.textContent='Your session expired. Please sign in again.';} if(!res.ok)throw new Error(data.error||'Request failed');return data;
  }
- window.treeOfLifeWishApi=api;
  document.getElementById('entry-location-allow').addEventListener('click',function(){
    locationStatus.textContent=''; if(!navigator.geolocation){showLogin('Location is unavailable. You can still sign in.');return;}
    locationStatus.textContent='Waiting for your browser location permission…';
