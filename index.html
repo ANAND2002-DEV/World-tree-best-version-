@@ -521,8 +521,10 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
           uniforms: { uPhase: { value: lunar.phase }, uOpacity: { value: 0.0 } },
           vertexShader: `
             varying vec3 vNormal;
+            varying vec3 vMoonPosition;
             void main() {
               vNormal = normalize(normalMatrix * normal);
+              vMoonPosition = position;
               gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0);
             }
           `,
@@ -530,12 +532,21 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
             uniform float uPhase;
             uniform float uOpacity;
             varying vec3 vNormal;
+            varying vec3 vMoonPosition;
+            float moonHash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);}
+            float moonNoise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(moonHash(i),moonHash(i+vec3(1,0,0)),f.x),mix(moonHash(i+vec3(0,1,0)),moonHash(i+vec3(1,1,0)),f.x),f.y),mix(mix(moonHash(i+vec3(0,0,1)),moonHash(i+vec3(1,0,1)),f.x),mix(moonHash(i+vec3(0,1,1)),moonHash(i+vec3(1,1,1)),f.x),f.y),f.z);}
             void main() {
               float angle = uPhase * 6.28318530718;
               vec3 sunDir = normalize(vec3(sin(angle), 0.08, -cos(angle)));
               float ndl = dot(normalize(vNormal), sunDir);
               float lit = smoothstep(-0.03, 0.05, ndl);
-              vec3 col = mix(vec3(0.06, 0.08, 0.14), vec3(0.95, 0.96, 1.0), lit);
+              vec3 p=normalize(vMoonPosition);
+              float broad=moonNoise(p*15.0);
+              float crater=moonNoise(p*58.0);
+              float fine=moonNoise(p*130.0);
+              float surface=0.82+broad*0.12+crater*0.10+fine*0.035;
+              vec3 lunarRock=vec3(0.48,0.51,0.56)*surface;
+              vec3 col=mix(vec3(0.018,0.025,0.045),lunarRock,lit);
               gl_FragColor = vec4(col, uOpacity);
             }
           `,
@@ -1313,10 +1324,14 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
 
       // One sun for the entire Sakura landscape; the world-tree transformation remains independent.
       const phaseSun = new THREE.Group();
-      const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(12.5, 48, 36), new THREE.MeshBasicMaterial({color: 0xffdf9a, fog: false}));
+      const sunDisc = new THREE.Mesh(new THREE.SphereGeometry(13.5, 80, 56), new THREE.ShaderMaterial({
+        uniforms:{uTime:{value:0}},
+        vertexShader:`varying vec3 vNormal; varying vec3 vPos; void main(){vNormal=normalize(normalMatrix*normal);vPos=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.0);}`,
+        fragmentShader:`uniform float uTime; varying vec3 vNormal; varying vec3 vPos; float hash(vec3 p){return fract(sin(dot(p,vec3(127.1,311.7,74.7)))*43758.5453);} float noise(vec3 p){vec3 i=floor(p),f=fract(p);f=f*f*(3.0-2.0*f);return mix(mix(mix(hash(i),hash(i+vec3(1,0,0)),f.x),mix(hash(i+vec3(0,1,0)),hash(i+vec3(1,1,0)),f.x),f.y),mix(mix(hash(i+vec3(0,0,1)),hash(i+vec3(1,0,1)),f.x),mix(hash(i+vec3(0,1,1)),hash(i+vec3(1,1,1)),f.x),f.y),f.z);} void main(){vec3 p=normalize(vPos)*4.2;float n=noise(p+vec3(uTime*.05,uTime*.09,0.));float cells=noise(p*2.6+uTime*.025);float flare=smoothstep(.38,.88,n*.72+cells*.35);vec3 c=mix(vec3(.55,.025,.012),vec3(1.,.22,.025),flare);c=mix(c,vec3(1.,.72,.28),pow(flare,3.)*.72);float limb=.72+.28*max(dot(normalize(vNormal),normalize(vec3(.25,.4,1.))),0.);gl_FragColor=vec4(c*limb,1.);}`
+      }));
       phaseSun.add(sunDisc);
-      const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({map: softStarTex, color: 0xffc36b, transparent: true, opacity: 0.55, depthWrite: false, fog: false}));
-      sunGlow.scale.set(72,72,1); phaseSun.add(sunGlow); scene.add(phaseSun);
+      const sunGlow = new THREE.Sprite(new THREE.SpriteMaterial({map: softStarTex, color: 0xffa34f, transparent: true, opacity: 0.62, blending: THREE.AdditiveBlending, depthWrite: false, fog: false}));
+      sunGlow.scale.set(96,96,1); phaseSun.add(sunGlow); scene.add(phaseSun);
       // A layered, turbulent red-orange Sun with a broad chromatic corona.
       const spaceSun = new THREE.Group();
       const spaceSunDisc = new THREE.Mesh(new THREE.SphereGeometry(16, 96, 64),
@@ -1473,6 +1488,7 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         phaseIntensity+=(profile.intensity-phaseIntensity)*blend; phaseAmbient+=(profile.ambient-phaseAmbient)*blend;
         phasePosition.lerp(new THREE.Vector3(...profile.pos),blend);
         phaseSun.visible=phaseCurrent!=='night' && spaceBlend<0.8;
+        sunDisc.material.uniforms.uTime.value = t;
         phaseSun.scale.setScalar(1);
         tmpLandBg.copy(phaseSky).lerp(bgWorldNight, currP);
         tmpBg.copy(tmpLandBg).lerp(bgSpace, spaceBlend);
@@ -1687,29 +1703,20 @@ body.entry-locked{overflow:hidden}body.entry-locked #canvas-wrap,body.entry-lock
         blades.visible = !spaceMode || spaceBlend < 0.98;
         sakuraGround.visible = true;
         sakuraSettled.visible = true;
-        // Keep the Sun and Moon in the visible sky for every allowed camera
-        // azimuth/elevation. They are positioned far from the tree along the
-        // camera's viewing direction, with a lateral sky offset, so they never
-        // sit beside the trunk or disappear behind the camera after orbiting.
-        camera.updateMatrixWorld(true);
-        const skyForward = camera.getWorldDirection(new THREE.Vector3()).normalize();
-        const skyRight = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 0).normalize();
-        const skyUp = new THREE.Vector3().setFromMatrixColumn(camera.matrixWorld, 1).normalize();
-        const skyAnchor = camera.position.clone();
-        const skyDistance = Math.max(1180, camera.position.distanceTo(controls.target) + 680);
-        // Derive the sky offsets from the camera's actual field of view and
-        // aspect ratio. Fixed world-unit offsets pushed the Sun/Moon outside
-        // narrow phone screens, making them appear to vanish during an orbit.
-        const skyHalfHeight = Math.tan(THREE.MathUtils.degToRad(camera.fov * 0.5)) * skyDistance;
-        const skyHalfWidth = skyHalfHeight * camera.aspect;
-        const skySide = skyHalfWidth * 0.62;
-        const skyHeight = skyHalfHeight * 0.58;
-        phaseSun.position.copy(skyAnchor).addScaledVector(skyForward, skyDistance).addScaledVector(skyRight, skySide).addScaledVector(skyUp, skyHeight);
+        // Celestial bodies are fixed in the island's WORLD coordinate system.
+        // Orbiting the camera therefore reveals a different part of the sky,
+        // exactly as it does when you turn your head outdoors. Never parent or
+        // reposition these bodies from camera vectors.
+        const celestialRadius = 1450;
+        const sunDirection = phasePosition.clone().normalize();
+        sunDirection.y = Math.max(0.24, sunDirection.y);
+        sunDirection.normalize();
+        const moonDirection = new THREE.Vector3(-sunDirection.x, Math.max(0.34, sunDirection.y * 0.9), -sunDirection.z).normalize();
+        phaseSun.position.copy(sunDirection).multiplyScalar(celestialRadius);
         phaseSun.visible = phaseCurrent !== 'night' && spaceBlend < 0.8;
         phaseSun.scale.setScalar(1);
         phaseSun.updateMatrixWorld(true);
-        stars.quaternion.copy(camera.quaternion);
-        moonMesh.position.copy(skyAnchor).addScaledVector(skyForward, skyDistance).addScaledVector(skyRight, -skySide).addScaledVector(skyUp, skyHeight);
+        moonMesh.position.copy(moonDirection).multiplyScalar(celestialRadius * 0.985);
         moonHalo.position.copy(moonMesh.position);
         moonLight.position.copy(moonMesh.position);
         // In World Tree mode, keep the same shared sky: daytime Sun, or
@@ -1948,14 +1955,14 @@ body .hud .bottom{padding-bottom:80px}
 body .hud .bottom footer{display:none}
 @media(max-width:650px){
   #island-dock{
-    display:grid;grid-template-columns:repeat(6,minmax(0,1fr));grid-template-rows:auto auto;align-items:stretch;
+    display:grid;grid-template-columns:repeat(4,minmax(0,1fr));grid-template-rows:auto auto;align-items:stretch;
     justify-content:stretch;overflow:hidden;gap:2px;width:calc(100vw - 10px);max-width:none;
     border-radius:16px;padding:5px 4px 7px;touch-action:manipulation;
   }
   #island-dock .dock-divider{display:none}
   #island-dock button{
     width:100%;min-width:0;min-height:40px;flex:none;gap:3px;padding:4px 1px;
-    font-size:clamp(7px,2.05vw,9px);line-height:1.05;white-space:normal;
+    font-size:clamp(7px,1.9vw,9px);line-height:1.05;white-space:normal;
     overflow-wrap:anywhere;text-align:center;border-radius:10px;
   }
   #island-dock .dock-icon{font-size:15px;line-height:1}
@@ -2157,10 +2164,12 @@ body .hud .bottom footer{display:none}
   grid-template-rows:repeat(2,minmax(44px,auto)) !important;
 }
 #island-dock [data-dock="home"]{grid-column:1 !important;grid-row:2 !important;}
-#island-dock #transform-btn{grid-column:2 !important;grid-row:2 !important;justify-self:stretch !important;}
-#island-dock [data-dock="places"]{grid-column:3 !important;grid-row:2 !important;}
+#island-dock #transform-btn{grid-column:2 / span 2 !important;grid-row:2 !important;justify-self:stretch !important;}
+#island-dock [data-dock="places"]{grid-column:4 !important;grid-row:2 !important;}
+#island-dock #shared-location-open{grid-column:1 !important;grid-row:1 !important;}
 </style>
 <nav id="island-dock" aria-label="Island controls">
+<button class="dock-item" id="shared-location-open" type="button" aria-label="Open our shared location"><span class="dock-icon">⌖</span>Location</button>
 <button class="dock-item" data-dock="letter" aria-label="Open love letter"><span class="dock-icon">✉</span>Love Letter</button>
 <button class="dock-item" data-dock="wish"><span class="dock-icon">♧</span>Make a Wish</button>
 <button class="dock-item" data-dock="memories"><span class="dock-icon">♡</span>Memories</button>
@@ -2168,6 +2177,50 @@ body .hud .bottom footer{display:none}
 <button class="dock-item" data-dock="home"><span class="dock-icon">✧</span>New Year</button>
 <button class="dock-item" data-dock="places"><span class="dock-icon">⁙</span>More</button>
 </nav>
+<style>
+#shared-location-modal{position:fixed;inset:0;z-index:12000;display:none;align-items:center;justify-content:center;padding:18px;background:rgba(4,7,18,.72);backdrop-filter:blur(10px)}
+#shared-location-modal.open{display:flex}
+#shared-location-card{width:min(440px,94vw);max-height:82vh;overflow:auto;padding:20px;border:1px solid rgba(245,205,232,.35);border-radius:22px;background:linear-gradient(155deg,rgba(42,31,62,.97),rgba(12,20,39,.98));color:#fff0f7;box-shadow:0 18px 70px #0009;font-family:Georgia,serif}
+#shared-location-card h2{margin:0 0 8px;font-size:22px}#shared-location-card p{color:#dbc9d8;font-size:13px;line-height:1.5}
+.shared-location-person{padding:12px;margin:10px 0;border:1px solid #e8c5dc35;border-radius:14px;background:#ffffff08}
+.shared-location-person strong{display:block;margin-bottom:5px}.shared-location-person small{color:#d8c5d5;display:block;margin-top:5px}
+.shared-location-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:14px}.shared-location-actions button{flex:1;min-width:110px;border:1px solid #eac5dc66;border-radius:12px;padding:10px;background:#ffffff12;color:#fff;font:inherit}
+#shared-location-close{float:right;border:0;background:transparent;color:#fff;font-size:24px}
+</style>
+<div id="shared-location-modal" role="dialog" aria-modal="true" aria-labelledby="shared-location-title">
+ <div id="shared-location-card"><button id="shared-location-close" aria-label="Close">×</button><h2 id="shared-location-title">Our Shared Location</h2><p>Share only when you choose. Your location is visible to the two signed-in accounts while the sharing session is active.</p>
+  <div class="shared-location-person"><strong>⌖ Anand</strong><span id="shared-location-admin">Not sharing right now.</span></div>
+  <div class="shared-location-person"><strong>⌖ Sneha</strong><span id="shared-location-visitor">Not sharing right now.</span></div>
+  <p id="shared-location-status" aria-live="polite">Location sharing is off.</p>
+  <div class="shared-location-actions"><button id="shared-location-start">Start sharing my location</button><button id="shared-location-stop">Stop sharing</button><button id="shared-location-refresh">Refresh</button></div>
+ </div>
+</div>
+<script>
+(function(){
+ const API='https://tree-of-life-private-api.av679875.workers.dev';
+ const modal=document.getElementById('shared-location-modal');
+ const status=document.getElementById('shared-location-status');
+ const open=document.getElementById('shared-location-open');
+ let watchId=null,pollId=null,sharing=false;
+ const token=()=>localStorage.getItem('treeOfLifeToken')||'';
+ const role=()=>localStorage.getItem('treeOfLifeRole')||'visitor';
+ async function request(method='GET',body){const t=token();if(!t)throw new Error('Please sign in first.');const r=await fetch(API+'/api/location',{method,headers:{'Authorization':'Bearer '+t,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});const d=await r.json().catch(()=>({}));if(!r.ok)throw new Error(d.error||'Location service unavailable.');return d;}
+ function showRecord(el,record){if(!record){el.textContent='Not sharing right now.';return;}const age=Math.max(0,Math.round((Date.now()-record.updatedAt)/1000));el.textContent='Sharing · updated '+age+'s ago · ±'+Math.round(record.accuracy||0)+' m';const link=document.createElement('a');link.href='https://www.google.com/maps?q='+encodeURIComponent(record.latitude+','+record.longitude);link.target='_blank';link.rel='noopener';link.textContent='Open in Google Maps';link.style.cssText='display:inline-block;margin-top:7px;color:#ffd7eb';el.appendChild(document.createElement('br'));el.appendChild(link);}
+ async function refresh(){try{const d=await request();const loc=d.locations||{};showRecord(document.getElementById('shared-location-admin'),loc.admin);showRecord(document.getElementById('shared-location-visitor'),loc.visitor);status.textContent='Locations refresh automatically while this panel is open.';}catch(e){status.textContent=e.message;}}
+ open.addEventListener('click',()=>{modal.classList.add('open');refresh();if(pollId)clearInterval(pollId);pollId=setInterval(refresh,15000);});
+ function close(){modal.classList.remove('open');if(pollId){clearInterval(pollId);pollId=null;}}
+ document.getElementById('shared-location-close').addEventListener('click',close);modal.addEventListener('click',e=>{if(e.target===modal)close();});
+ document.getElementById('shared-location-refresh').addEventListener('click',refresh);
+ document.getElementById('shared-location-start').addEventListener('click',()=>{
+  if(!navigator.geolocation){status.textContent='This browser does not support location sharing.';return;}
+  if(watchId!==null){status.textContent='Location sharing is already active.';return;}
+  status.textContent='Waiting for location permission…';
+  watchId=navigator.geolocation.watchPosition(async pos=>{try{await request('POST',{latitude:pos.coords.latitude,longitude:pos.coords.longitude,accuracy:pos.coords.accuracy});sharing=true;status.textContent='Your location is being shared while this page remains open.';await refresh();}catch(e){status.textContent=e.message;}},err=>{watchId=null;status.textContent=err.code===1?'Location permission was denied. Enable it in your browser settings.':'Could not get your location: '+err.message;},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
+ });
+ document.getElementById('shared-location-stop').addEventListener('click',async()=>{if(watchId!==null){navigator.geolocation.clearWatch(watchId);watchId=null;}try{await request('DELETE');sharing=false;status.textContent='Your location sharing has stopped.';await refresh();}catch(e){status.textContent=e.message;}});
+ window.addEventListener('beforeunload',()=>{if(watchId!==null)navigator.geolocation.clearWatch(watchId);if(pollId)clearInterval(pollId);});
+})();
+</script>
 <script>
 (function(){
  const dock=document.getElementById('island-dock');
@@ -2232,95 +2285,6 @@ body .hud .bottom footer{display:none}
  // Keep the signed seven-day session across browser restarts on this device.
  // If the Worker rejects an expired token, clear it and ask the user to sign in again.
  try{token=localStorage.getItem('treeOfLifeToken')||'';role=localStorage.getItem('treeOfLifeRole')||'visitor';if(token){unlock();if(role==='admin')document.getElementById('admin-access-launch').style.display='block';loadContent();}}catch(e){}
-})();
-</script>
-
-
-<!-- Shared location feature: opt-in, authenticated, and independently stoppable. -->
-<style id="tree-location-feature-style">
-#tree-location-launch{position:fixed;right:12px;bottom:calc(112px + env(safe-area-inset-bottom));z-index:10020;border:1px solid #d9a8d2;background:linear-gradient(145deg,#39234d,#17152f);color:#fff0fa;border-radius:24px;padding:10px 14px;font:600 12px system-ui;box-shadow:0 5px 22px #0008;touch-action:manipulation}
-#tree-location-panel{position:fixed;inset:0;z-index:10030;display:none;align-items:center;justify-content:center;padding:18px;background:#050513b8;backdrop-filter:blur(8px)}
-#tree-location-panel.open{display:flex}
-#tree-location-card{width:min(100%,420px);max-height:82vh;overflow:auto;border:1px solid #d9a8d277;border-radius:20px;padding:18px;background:linear-gradient(155deg,#211932,#10152d);color:#fff0fa;box-shadow:0 20px 60px #0009;font:14px/1.5 system-ui}
-#tree-location-card h2{font:600 20px Georgia,serif;margin:0 40px 12px 0;color:#ffe0f1}
-#tree-location-close{float:right;border:0;background:#ffffff18;color:white;border-radius:50%;width:34px;height:34px;font-size:20px}
-.tree-loc-person{padding:12px;margin:10px 0;border:1px solid #ffffff20;border-radius:13px;background:#ffffff09}
-.tree-loc-person strong{display:block;color:#ffd9ee;margin-bottom:4px}
-.tree-loc-actions{display:flex;gap:8px;flex-wrap:wrap;margin-top:12px}
-.tree-loc-actions button,.tree-loc-map{border:1px solid #d9a8d288;border-radius:20px;padding:9px 12px;background:#ffffff12;color:#fff0fa;font:600 12px system-ui;text-decoration:none}
-#tree-location-status{color:#d9c8e5;min-height:22px;font-size:12px}
-@media(max-width:500px){#tree-location-launch{right:9px;bottom:calc(115px + env(safe-area-inset-bottom));padding:9px 11px;font-size:11px}}
-</style>
-<button id="tree-location-launch" type="button">⌖ Our Location</button>
-<div id="tree-location-panel" role="dialog" aria-modal="true" aria-labelledby="tree-location-title">
- <section id="tree-location-card">
-  <button id="tree-location-close" type="button" aria-label="Close">×</button>
-  <h2 id="tree-location-title">Our Shared Location</h2>
-  <p>Share only when you choose. Your location is visible to the other signed-in account while sharing is active.</p>
-  <div class="tree-loc-person"><strong>His Location · Anand</strong><div id="tree-location-anand">Not currently sharing.</div><a id="tree-location-anand-map" class="tree-loc-map" hidden target="_blank" rel="noopener">Open map</a></div>
-  <div class="tree-loc-person"><strong>Her Location · Sneha</strong><div id="tree-location-sneha">Not currently sharing.</div><a id="tree-location-sneha-map" class="tree-loc-map" hidden target="_blank" rel="noopener">Open map</a></div>
-  <div class="tree-loc-actions"><button id="tree-location-start" type="button">Start sharing my location</button><button id="tree-location-stop" type="button">Stop sharing my location</button><button id="tree-location-refresh" type="button">Refresh</button></div>
-  <p id="tree-location-status" aria-live="polite">Location sharing is off until you start it.</p>
- </section>
-</div>
-<script id="tree-location-feature">
-(function(){
- 'use strict';
- const API='https://tree-of-life-private-api.av679875.workers.dev';
- const launch=document.getElementById('tree-location-launch');
- const panel=document.getElementById('tree-location-panel');
- const status=document.getElementById('tree-location-status');
- const start=document.getElementById('tree-location-start');
- const stop=document.getElementById('tree-location-stop');
- let watchId=null, pollId=null, sending=false;
- const token=()=>{try{return localStorage.getItem('treeOfLifeToken')||''}catch(e){return ''}};
- const role=()=>{try{return localStorage.getItem('treeOfLifeRole')||''}catch(e){return ''}};
- async function request(path,method='GET',body){
-  const t=token(); if(!t) throw new Error('Please sign in first.');
-  const response=await fetch(API+path,{method,headers:{Authorization:'Bearer '+t,'Content-Type':'application/json'},...(body?{body:JSON.stringify(body)}:{})});
-  const data=await response.json().catch(()=>({error:'Invalid server response.'}));
-  if(!response.ok) throw new Error(data.error||('Request failed ('+response.status+').'));
-  return data;
- }
- function showPerson(which,data){
-  const text=document.getElementById('tree-location-'+which);
-  const map=document.getElementById('tree-location-'+which+'-map');
-  if(!data){text.textContent='Not currently sharing (or the last update has expired).';map.hidden=true;return;}
-  const age=Math.max(0,Math.floor((Date.now()-Number(data.updatedAt||Date.now()))/1000));
-  text.textContent='Updated '+age+' seconds ago · Accuracy ±'+Math.round(Number(data.accuracy||0))+' m';
-  map.href='https://www.google.com/maps?q='+encodeURIComponent(data.latitude+','+data.longitude);
-  map.hidden=false;
- }
- async function refresh(){
-  try{const d=await request('/api/location');const locations=d.locations||{};showPerson('anand',locations.anand);showPerson('sneha',locations.sneha);}
-  catch(e){status.textContent=e.message;}
- }
- function beginPolling(){if(pollId)clearInterval(pollId);pollId=setInterval(refresh,15000);}
- function stopWatch(){if(watchId!==null&&navigator.geolocation)navigator.geolocation.clearWatch(watchId);watchId=null;}
- async function publish(position){
-  if(sending)return;sending=true;
-  try{await request('/api/location','POST',{latitude:position.coords.latitude,longitude:position.coords.longitude,accuracy:position.coords.accuracy});status.textContent='Your location is being shared. Keep this website open for updates.';await refresh();}
-  catch(e){status.textContent=e.message;stopWatch();}
-  finally{sending=false;}
- }
- launch.addEventListener('click',()=>{panel.classList.add('open');refresh();beginPolling();});
- document.getElementById('tree-location-close').addEventListener('click',()=>panel.classList.remove('open'));
- panel.addEventListener('click',e=>{if(e.target===panel)panel.classList.remove('open')});
- document.getElementById('tree-location-refresh').addEventListener('click',refresh);
- start.addEventListener('click',()=>{
-  if(!token()){status.textContent='Please sign in before sharing your location.';return;}
-  if(!navigator.geolocation){status.textContent='This browser does not support location sharing.';return;}
-  if(!window.isSecureContext){status.textContent='Location sharing requires the secure HTTPS website.';return;}
-  status.textContent='Requesting location permission…';
-  watchId=navigator.geolocation.watchPosition(publish,e=>{status.textContent=e.code===1?'Location permission denied. Allow it in your browser settings.':e.code===2?'Your location is unavailable.':'Location request timed out. Try again.';},{enableHighAccuracy:true,maximumAge:10000,timeout:20000});
- });
- stop.addEventListener('click',async()=>{
-  stopWatch();
-  try{await request('/api/location','DELETE');status.textContent='You stopped sharing your location.';await refresh();}
-  catch(e){status.textContent=e.message;}
- });
- document.addEventListener('visibilitychange',()=>{if(!document.hidden&&panel.classList.contains('open'))refresh()});
- window.addEventListener('beforeunload',stopWatch);
 })();
 </script>
 
